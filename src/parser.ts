@@ -438,7 +438,7 @@ export async function resolveIntent(
           ms,
         ),
     ]);
-  if (AG_API_KEY && AG_BASE_URL === "https://ag.taild0f3e.ts.net")
+  if (AG_API_KEY && AG_BASE_URL === "https://ag.example.ts.net")
     for (const model of AG_MODELS)
       providers.push([
         model,

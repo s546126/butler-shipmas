@@ -89,6 +89,34 @@ select("form").onsubmit = (e) => {
   e.preventDefault();
   send(input.value);
 };
+// Play out an arrival for a two-person family, without texting anyone.
+select("#arrive-demo").onclick = async () => {
+  if (pending) return;
+  pending = true;
+  sync();
+  try {
+    const data = await ask({ arrive: true, store: "Costco" });
+    const steps = data.arrive?.steps ?? [];
+    thread.replaceChildren(
+      ...steps.slice(0, -1).map(({ who, text }) => {
+        const li = document.createElement("li");
+        const b = document.createElement("b");
+        b.textContent = who;
+        li.append(b, text);
+        return li;
+      }),
+    );
+    const last = steps.at(-1);
+    output.textContent = last ? last.who + "\n" + last.text : labels.retry;
+    recent.length = 0;
+    showState(data);
+  } catch {
+    output.textContent = labels.retry;
+  } finally {
+    pending = false;
+    sync();
+  }
+};
 select("#reset").onclick = async () => {
   if (pending) return;
   pending = true;

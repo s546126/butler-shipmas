@@ -21,6 +21,20 @@ import { fast, parse, resolveIntent, type Attempt, type Parsed } from "./parser"
 import { directQuery } from "./understand";
 import { issueToken, usableSecret } from "./preview-token";
 import { durableGuard, type GuardClient } from "./preview-guard";
+import {
+  arriveCommand,
+  cleanStore,
+  copy as arriveCopy,
+  displayName,
+  issueArriveToken,
+  openChat,
+  readArriveToken,
+  sealChat,
+  summarise,
+  type ListRow,
+} from "./arrive-broadcast";
+import type { Lang } from "./locale";
+import { eventOrigin } from "./event-redirect";
 
 export type Settings = Pick<
   Env,
@@ -105,6 +119,9 @@ const summaries = {
   join: ["Requested to join", "Returned a membership decision"],
   invite: ["Requested a family code", "Replied privately"],
   help: ["Asked Butler", "Sent instructions"],
+  arrive: ["Arrived at a store", "Told the family"],
+  arrive_update: ["Family added to the list", "Sent the shopper the update"],
+  arrive_key: ["Asked for an arrival key", "Replied privately"],
 } as const;
 type Action = keyof typeof summaries;
 
@@ -212,18 +229,65 @@ async function prepareReply(
       menu: pick.reply.menu,
     };
   }
+  const command = stop || start ? undefined : arriveCommand(text);
   const rules = parse(text);
-  // Linq needs a reply within 15 s, so the model chain gets at most 7 s.
-  const p =
-    stop || start
-      ? rules
-      : ((await understandWithModels(text, env, guardOf(env), 7000).catch(() => undefined)) ?? rules);
-  const { m } = await db.member(id, thread, p.lang, stop);
+  const { m } = await db.member(id, thread, rules.lang, stop);
   if (stop) {
     await db.run("DELETE FROM shopping_choices WHERE handle=?", id);
     await db.run("DELETE FROM shopping_exports WHERE handle=?", id);
     return;
   }
+  const guard = guardOf(env);
+  // Keep this member's Linq chat, sealed, so a family arrival can reach them.
+  if (guard) await rememberChat(guard, env, id, chat);
+  const lang: Lang = /\p{Script=Han}/u.test(text) ? "zh" : m.lang ?? rules.lang;
+  // While someone is at the store, a family member's reply is a request:
+  // a bare "milk" or "面包和鸡蛋" goes on the list.
+  const arrival =
+    guard && !start && !command
+      ? await guard
+          .call({ op: "arrival", household: String(m.household_id), now: Date.now() })
+          .then((r) => (r.ok ? r.arrival : undefined))
+          .catch(() => undefined)
+      : undefined;
+  const collecting = arrival && arrival.by !== id ? arrival : undefined;
+  const asked =
+    collecting && !/\b(?:bought|got|have|had|used|ate|out of|finished)\b|买了|用了|吃了|没了|用完|还有|家里/i.test(text)
+      ? parse((/\p{Script=Han}/u.test(text) ? "要买" : "need ") + text)
+      : undefined;
+  // Linq needs a reply within 15 s, so the model chain gets at most 7 s.
+  let p =
+    asked?.intent === "need" && asked.items.length
+      ? asked
+      : start || command
+        ? rules
+        : ((await understandWithModels(text, env, guard, 7000).catch(() => undefined)) ?? rules);
+  if (command && guard) {
+    const person = await guard.call({
+      op: "person-set",
+      handle: id,
+      name: command.kind === "issue" ? command.name : undefined,
+      bump: command.kind === "revoke",
+    });
+    const ver = (person.ok && person.people?.[id]?.ver) || 0;
+    return {
+      member: { ...m, chat_id: chat },
+      action: "arrive_key" as Action,
+      answer:
+        command.kind === "revoke"
+          ? arriveCopy.revoked(lang)
+          : arriveCopy.token(lang, await issueArriveToken(env.SANDBOX_MEMBER_KEY!, id, ver), eventOrigin),
+      menu: undefined,
+    };
+  }
+  // A model reading that names items but no list action is a request too.
+  if (
+    collecting &&
+    p.items.length &&
+    !["out", "need", "bought", "used", "shopping", "inventory"].includes(p.intent)
+  )
+    p = { ...p, intent: "need" };
+  let after: (() => Promise<void>) | undefined;
   let menu: Menu | undefined;
   let action: Action = "help";
   let answer = intro(p.lang === "zh");
@@ -295,8 +359,10 @@ async function prepareReply(
   ) {
     action = p.intent as Action;
     answer = (await pantry(db, m, p)).split(tr(p.lang, "list_tail"))[0].trim();
+    if (collecting && guard && (action === "need" || action === "out"))
+      after = () => pushUpdate(db, env, guard, m.household_id, collecting);
   }
-  return { member: { ...m, chat_id: chat }, answer, action, menu };
+  return { member: { ...m, chat_id: chat }, answer, action, menu, after };
 }
 
 const json = (value: unknown, status = 200) =>
@@ -338,6 +404,121 @@ async function withTrial(
   } finally {
     await DB.close().catch(() => {});
   }
+}
+
+const dailyCap = (env: Settings) => {
+  const cap = Number(env.PREVIEW_LLM_DAILY ?? "300");
+  return Number.isFinite(cap) && cap >= 0 ? cap : 300;
+};
+
+async function rememberChat(guard: GuardClient, env: Settings, handle: string, chat: string) {
+  if (!env.SANDBOX_MEMBER_KEY) return;
+  await guard
+    .call({ op: "person-set", handle, chat: await sealChat(env.SANDBOX_MEMBER_KEY, chat) })
+    .catch(() => {});
+}
+
+const listRows = (db: TrialStore, household: number) =>
+  db.rows<ListRow>(
+    "SELECT key,name,added_by,added_at FROM shopping WHERE household_id=? ORDER BY added_at,rowid",
+    household,
+  );
+
+// Send the shopper the list after someone in the family added to it.
+async function pushUpdate(
+  db: TrialStore,
+  env: Settings,
+  guard: GuardClient,
+  household: number,
+  arrival: { by: string; at: number },
+) {
+  const shopper = await db
+    .stmt("SELECT handle,lang,opted_out FROM members WHERE handle=? AND household_id=?", arrival.by, household)
+    .first<{ handle: string; lang: Lang; opted_out: number }>();
+  if (!shopper || shopper.opted_out) return;
+  const rows = await listRows(db, household);
+  const adders = [...new Set(rows.filter((r) => r.added_by && r.added_by !== arrival.by && r.added_at >= arrival.at / 1000).map((r) => r.added_by!))];
+  const people = await guard.call({ op: "person", handles: [arrival.by, ...adders] });
+  if (!people.ok) return;
+  const chat = await openChat(env.SANDBOX_MEMBER_KEY!, people.people?.[arrival.by]?.chat);
+  if (!chat) return;
+  const l = shopper.lang ?? "en";
+  const names = Object.fromEntries(adders.map((h) => [h, displayName(people.people?.[h], l)]));
+  const spend = await guard.call({ op: "spend", n: 1, now: Date.now(), cap: dailyCap(env) });
+  if (!spend.ok) return;
+  await deliver(
+    db,
+    { handle: shopper.handle, chat_id: chat, household_id: household, lang: l, opted_out: 0, code: "" },
+    arriveCopy.update(l, adders.map((h) => names[h]).join(l === "zh" ? "、" : ", ") || arriveCopy.someone(l), summarise(l, rows, names, arrival)),
+    "arrive_update",
+  );
+}
+
+// POST /api/arrive {token, store}: an iPhone "Arrive" automation reports that
+// a member reached a store. Only a store name is accepted, never a location.
+async function arrive(req: Request, env: Settings, line: string | undefined) {
+  const guard = guardOf(env);
+  if (!line || !guard || !env.SANDBOX_MEMBER_KEY) return fail(503);
+  if (!/^application\/json(?:;|$)/i.test(req.headers.get("content-type") ?? "")) return fail(415);
+  const bytes = await limitedBody(req, 1024);
+  if (!bytes) return fail(413);
+  let body: { token?: unknown; store?: unknown };
+  try {
+    body = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return fail(400);
+  }
+  const claims = await readArriveToken(env.SANDBOX_MEMBER_KEY, body?.token);
+  if (!claims) return fail(401);
+  const store = cleanStore(body.store);
+  if (!store) return json({ ok: false, error: "store" }, 400);
+  const me = await guard.call({ op: "person", handles: [claims.h] });
+  if (!me.ok || (me.people?.[claims.h]?.ver ?? 0) !== claims.v) return fail(401);
+  return withTrial(env, async (db) => {
+    const shopper = await db
+      .stmt("SELECT handle,household_id,lang,opted_out FROM members WHERE handle=?", claims.h)
+      .first<{ handle: string; household_id: number; lang: Lang; opted_out: number }>();
+    if (!shopper) return fail(401);
+    if (shopper.opted_out) return fail(403);
+    const others = await db.rows<{ handle: string; lang: Lang }>(
+      "SELECT handle,lang FROM members WHERE household_id=? AND handle<>? AND opted_out=0",
+      shopper.household_id,
+      shopper.handle,
+    );
+    const people = await guard.call({ op: "person", handles: others.map((o) => o.handle) });
+    const reachable: { handle: string; lang: Lang; chat: string }[] = [];
+    for (const o of others) {
+      const chat = await openChat(env.SANDBOX_MEMBER_KEY!, people.ok ? people.people?.[o.handle]?.chat : undefined);
+      if (chat) reachable.push({ ...o, chat });
+    }
+    const who = displayName(me.people?.[claims.h], shopper.lang ?? "en");
+    const now = Date.now();
+    const booked = await guard.call({
+      op: "arrive",
+      household: String(shopper.household_id),
+      by: shopper.handle,
+      name: who,
+      store,
+      now,
+      cost: reachable.length,
+      cap: dailyCap(env),
+    });
+    if (!booked.ok) return json({ ok: false, error: booked.reason }, booked.reason === "recent" ? 429 : 503);
+    const rows = await listRows(db, shopper.household_id);
+    let notified = 0;
+    for (const r of reachable) {
+      const l = r.lang ?? "en";
+      const name = displayName(me.people?.[claims.h], l);
+      const status = await deliver(
+        db,
+        { handle: r.handle, chat_id: r.chat, household_id: shopper.household_id, lang: l, opted_out: 0, code: "" },
+        arriveCopy.broadcast(l, name, store, summarise(l, rows, {})),
+        "arrive",
+      );
+      if (status === "sent" || status === "mock") notified++;
+    }
+    return json({ ok: true, notified, waiting: others.length - reachable.length });
+  });
 }
 
 export default {
@@ -410,7 +591,8 @@ export default {
               .reverse()
               .filter((r) => Object.hasOwn(summaries, r.text))
               .map((r) => {
-                const [user, reply] = translated?.[r.text] ?? summaries[r.text];
+                const [user, reply] =
+                  (translated as Record<string, readonly string[]> | undefined)?.[r.text] ?? summaries[r.text];
                 return { user, reply };
               }),
           });
@@ -428,6 +610,7 @@ export default {
         understand: (text) => understandWithModels(text, env, guard, 8000),
       });
     }
+    if (pathname === "/api/arrive") return arrive(req, env, line);
     if (pathname !== "/webhook") return fail(404);
     if (!line) return fail(503);
     if (!req.headers.has("webhook-signature")) return fail(401);
@@ -512,6 +695,7 @@ export default {
           if (!vote) await countLinqSender(db.env, event, info.handle);
         }
       }
+      if (reply && "after" in reply && reply.after) await reply.after().catch(() => {});
       return json({ ok: true });
     });
   },

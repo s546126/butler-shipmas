@@ -192,7 +192,7 @@ it("evaluates only signed fixture IDs through the live chain, counting raw error
   const { request, sign, env, first, wait } = setup();
   const cases = (await import("./utterances.json")).default;
   env.AG_API_KEY = "fixture";
-  env.AG_BASE_URL = "https://ag.taild0f3e.ts.net";
+  env.AG_BASE_URL = "https://ag.example.ts.net";
   const post = vi.fn().mockImplementation(async () =>
     Response.json({
       choices: [

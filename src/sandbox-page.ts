@@ -6,6 +6,7 @@ import type { Lang } from "./locale";
 import { shortcutGuide, shortcutStyle } from "./sandbox-shortcuts";
 import { parse, type Parsed } from "./parser";
 import { issueToken, readToken, usableSecret } from "./preview-token";
+import { cleanStore, copy as arriveCopy } from "./arrive-broadcast";
 import { LIMITS, type GuardClient, type Turn } from "./preview-guard";
 import { name as catalogName } from "./core";
 import { kitchen, trialCopy } from "../scripts/trial.mjs";
@@ -179,6 +180,7 @@ export function simulate(
     understood: answer !== t.hint,
     home: home() ? t.inv_head + " " + home() : t.inv_empty,
     list: shopping(),
+    items: [...list],
   };
 }
 
@@ -200,7 +202,7 @@ export async function preview(req: Request, deps: PreviewDeps) {
     return fail(415, "content_type");
   const bytes = await limitedBody(req, 2048);
   if (!bytes) return fail(413, "too_large");
-  let body: { message?: unknown; token?: unknown; lang?: unknown; reset?: unknown };
+  let body: { message?: unknown; token?: unknown; lang?: unknown; reset?: unknown; arrive?: unknown; store?: unknown };
   try {
     body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
@@ -212,8 +214,9 @@ export async function preview(req: Request, deps: PreviewDeps) {
   const claims = await readToken(secret, body?.token, now);
   if (!claims) return fail(401, "token");
   const reset = body.reset === true;
+  const arrive = body.arrive === true;
   const message = typeof body.message === "string" ? body.message.trim() : "";
-  if (!reset) {
+  if (!reset && !arrive) {
     if (!message) return fail(400, "empty");
     if ([...message].length > MAX_PREVIEW_CHARS) return fail(413, "too_long");
   }
@@ -228,6 +231,38 @@ export async function preview(req: Request, deps: PreviewDeps) {
   if (!admitted.ok)
     return fail(admitted.reason === "replay" ? 409 : admitted.reason === "rate" ? 429 : 503, admitted.reason);
   const locale = pickLocale(body.lang, message);
+  if (arrive) {
+    // A two-person family plays out the whole arrival: the broadcast, a
+    // reply, and the shopper's updated list showing who added what.
+    const zh = locale === "zh";
+    const shopper = zh ? "妈妈" : "Mom",
+      partner = zh ? "爸爸" : "Dad";
+    const store = cleanStore(body.store) ?? "Costco";
+    const turns = (admitted.turns ?? []).slice(-LIMITS.maxTurns + 1);
+    const before = simulate(locale, turns, "?");
+    const replyText = zh ? "要买牛奶和面包" : "Out of milk and need bread";
+    const after = simulate(locale, turns, replyText);
+    const added = after.items.filter((i) => !before.items.includes(i));
+    const labelled = after.items.map((i) => (added.includes(i) ? arriveCopy.by(locale, i, partner) : i));
+    if (after.understood)
+      await guard.call({ op: "save", sid: claims.sid, turns: [...turns, { m: replyText }], now });
+    return result({
+      ok: true,
+      simulated: true,
+      arrive: {
+        store,
+        steps: [
+          { who: shopper, text: zh ? `到达 ${store}（快捷指令自动发送）` : `Arrived at ${store} (sent by the Shortcut)` },
+          { who: "Butler → " + partner, text: arriveCopy.broadcast(locale, shopper, store, before.list) },
+          { who: partner, text: replyText },
+          { who: "Butler → " + shopper, text: arriveCopy.update(locale, partner, arriveCopy.list(locale, labelled.join(" · "))) },
+        ],
+      },
+      home: after.home,
+      list: after.list,
+      token: await issueToken(secret, claims.sid, now),
+    });
+  }
   if (reset) {
     const token = await issueToken(secret, undefined, now);
     const fresh = simulate(locale, [], "?");
@@ -267,6 +302,30 @@ export async function preview(req: Request, deps: PreviewDeps) {
     token,
   });
 }
+
+// How to set up the "Arrive" broadcast, shown on the page and linked from
+// the arrival-key text. Chinese and English; other languages use English.
+function arriveGuide(locale: Lang, line?: string) {
+  const zh = locale === "zh";
+  const steps = zh
+    ? [
+        "给 Butler 发「到店口令 你的称呼」（例如「到店口令 妈妈」），会收到一串只属于你的口令。",
+        "iPhone 打开「快捷指令」→「自动化」→「+」→「到达」，选你常去的超市，并选「立即运行」。",
+        "添加操作「获取 URL 的内容」：URL 填 " + eventOriginUrl + "/api/arrive，方法 POST，请求体选 JSON，加两个文本字段：token = 你的口令，store = 店名（例如 Costco）。",
+        "到店时 Butler 会给家里其他人发短信；30 分钟内他们回复的东西会加进清单，并把标明谁加的最新清单发给你。",
+      ]
+    : [
+        "Text Butler \u201carrive key\u201d plus your name (e.g. \u201carrive key Mom\u201d) to get a key that is yours alone.",
+        "On iPhone open Shortcuts \u2192 Automation \u2192 + \u2192 Arrive, pick your usual store and choose Run Immediately.",
+        "Add the action \u201cGet Contents of URL\u201d: URL " + eventOriginUrl + "/api/arrive, method POST, request body JSON with two text fields: token = your key, store = the store name (e.g. Costco).",
+        "When you arrive, Butler texts the rest of the family. For 30 minutes, anything they reply goes on the list and you get the updated list showing who added what.",
+      ];
+  const note = zh
+    ? "Linq 试用号码只能给先发过消息的号码发短信：家人要先给 Butler 发一次 START（或任意一条消息）才能收到广播。只收店名，不收定位。发「撤销到店口令」可作废口令，回 STOP 不再接收。"
+    : "The Linq trial number can only text people who have messaged it first: each family member must text Butler START (or anything) once to get broadcasts. Only the store name is sent, never your location. Text \u201crevoke arrive key\u201d to cancel a key; reply STOP to stop receiving.";
+  return `<section id="arrive"><h2>${zh ? "到店广播" : "Arrival broadcast"}</h2><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol><small>${note}</small>${line ? "" : `<small>${zh ? "短信暂未接通，可先用上面的「模拟到店」。" : "Texting isn't connected yet; try Simulate arriving above."}</small>`}</section>`;
+}
+const eventOriginUrl = "https://butler.vvtao.app";
 
 export function sandboxPage(
   req: Request,
@@ -339,13 +398,15 @@ ${shortcutGuide(locale, msg.shopping, connected ? line : undefined)}
 <section><div class="row"><h2>${s.demo}</h2><button id="reset">${t.reset}</button></div>
 <small>${s.simulation}</small>
 <div id="examples">${[msg.buy, locale === "ar" ? "استخدمت 12 بيضة" : msg.use.replace("4", "12"), msg.shopping, s.restock, msg.inventory].map((x) => `<button>${x}</button>`).join("")}</div>
+<button id="arrive-demo" class="cta" type="button">${locale === "zh" ? "模拟到店 · Costco" : "Simulate arriving · Costco"}</button>
 <ol id="thread"></ol>
 <div id="reply" role="status">${s.demoHint}</div>
 <p id="state" aria-live="polite"><span id="home">${t.inv_empty}</span><span id="list">${t.list_empty}</span></p>
 <form class="row"><input aria-label="${t.hint}" maxlength="${MAX_PREVIEW_CHARS}" placeholder="${msg.buy}" required autocomplete="off"><button class="cta" disabled>${t.run}</button></form></section>
 <section><h2>${s.activity}</h2><small>${s.private}</small><div id="turns"></div></section>
+${arriveGuide(locale, connected ? line : undefined)}
 </main>
-<script src="/sandbox.js?v=7" defer></script></html>`;
+<script src="/sandbox.js?v=8" defer></script></html>`;
   return new Response(req.method === "HEAD" ? null : html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

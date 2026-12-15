@@ -302,7 +302,7 @@ it.each([0, 1, 2, 3, 4])(
     const env = {
       NEBIUS_API_KEY: "first",
       AG_API_KEY: "second",
-      AG_BASE_URL: "https://ag.taild0f3e.ts.net",
+      AG_BASE_URL: "https://ag.example.ts.net",
       AI: {
         run: async () => {
           order.push("workers");

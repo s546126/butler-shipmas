@@ -35,7 +35,8 @@ function setup(pg = "") {
     );
   }
   const messages: string[] = [],
-    counts: string[] = [];
+    counts: string[] = [],
+    outbox: { chat: string; text: string }[] = [];
   const env = {
     ASSETS: f.env.ASSETS,
     SANDBOX_LINE: line,
@@ -66,8 +67,11 @@ function setup(pg = "") {
           },
         });
       }
-      if (url.startsWith("https://api.linqapp.com/api/partner/v3/chats/"))
-        messages.push(JSON.parse(String(init.body)).message.parts[0].value);
+      if (url.startsWith("https://api.linqapp.com/api/partner/v3/chats/")) {
+        const text = JSON.parse(String(init.body)).message.parts[0].value;
+        messages.push(text);
+        outbox.push({ chat: decodeURIComponent(url.split("/chats/")[1].split("/")[0]), text });
+      }
       else if (url === "https://app.merryshipmas.com/api/v1/public/users")
         counts.push(String(init.body));
       else throw Error("Disallowed network call");
@@ -119,7 +123,7 @@ function setup(pg = "") {
     expect((await post(event(text, who))).status).toBe(200);
     return messages[n];
   };
-  return { ...f, env, request, post, event, say, messages, counts };
+  return { ...f, env, request, post, event, say, messages, counts, outbox };
 }
 
 it("before activation there is no fabricated traffic and no live or mock SMS path", async () => {
@@ -529,4 +533,81 @@ it("checks store scope again when an item moves and rejects expired sync", async
   expect(await say("采购清单")).toContain("鸡蛋");
   vi.spyOn(Date, "now").mockReturnValue(Date.now() + 601000);
   expect((await sync([id])).status).toBe(410);
+});
+
+it("broadcasts an arrival to family who have texted Butler and collects their replies for 30 minutes", async () => {
+  const { say, request, outbox, env } = setup();
+  const third = "+12025550103";
+  const arrive = (body: object) =>
+    request("/api/arrive", JSON.stringify(body), { "content-type": "application/json" });
+  await say("START");
+  const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
+  expect(await say("join " + code, guest)).toMatch(/Joined/);
+  expect(await say("join " + code, third)).toMatch(/Joined/);
+  await say("STOP", third);
+  // Keys are issued by text and carry the display name.
+  const key = (await say("arrive key Mom")).match(/a1\.[\w-]+\.[\w-]+/)?.[0];
+  expect(key).toBeTruthy();
+  await say("arrive key Dad", guest);
+  await say("out of eggs", guest);
+  // Bad requests are refused before anything is sent.
+  expect((await arrive({ token: "a1.x.y", store: "Costco" })).status).toBe(401);
+  expect((await arrive({ token: key, store: "" })).status).toBe(400);
+  expect((await arrive({ token: key, store: "x".repeat(41) })).status).toBe(400);
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:00:05Z"));
+  const before = outbox.length;
+  const res = await arrive({ token: key, store: "Costco", lat: 37.4, lng: -122.1 });
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ ok: true, notified: 1, waiting: 0 });
+  const broadcast = outbox.slice(before);
+  expect(broadcast).toHaveLength(1);
+  expect(broadcast[0].chat).toBe("trialchat-" + guest);
+  expect(broadcast[0].text).toMatch(/^Mom is at Costco\. Reply with anything/);
+  expect(broadcast[0].text).toMatch(/To buy: eggs/);
+  expect(JSON.stringify(outbox)).not.toContain("37.4");
+  // One broadcast per household per quarter hour.
+  expect((await arrive({ token: key, store: "Costco" })).status).toBe(429);
+  // A family reply goes on the list and the shopper gets the update.
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:03:00Z"));
+  const mark = outbox.length;
+  await say("need bread", guest);
+  const update = outbox.slice(mark).find((m) => m.chat === "trialchat-" + sender);
+  expect(update?.text).toMatch(/^Dad just added to the list\./);
+  expect(update?.text).toMatch(/bread \(from Dad\)/);
+  expect(update?.text).not.toMatch(/eggs \(from/);
+  // A bare item name in reply to the broadcast also goes on the list.
+  const bare = outbox.length;
+  await say("bananas", guest);
+  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/banana[s]? \(from Dad\)/);
+  // The shopper's own texts do not echo back to them.
+  const own = outbox.length;
+  await say("need milk");
+  expect(outbox.slice(own).filter((m) => m.chat === "trialchat-" + sender)).toHaveLength(1);
+  // After 30 minutes replies no longer reach the shopper.
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:31:00Z"));
+  const late = outbox.length;
+  await say("need apples", guest);
+  expect(outbox.slice(late).filter((m) => m.chat === "trialchat-" + sender)).toHaveLength(0);
+  // Revoking the key stops it working.
+  await say("revoke arrive key");
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T13:00:00Z"));
+  expect((await arrive({ token: key, store: "Costco" })).status).toBe(401);
+  const fresh = (await say("arrive key")).match(/a1\.[\w-]+\.[\w-]+/)?.[0];
+  // Broadcasts count against the daily cap.
+  env.PREVIEW_LLM_DAILY = "0";
+  expect((await arrive({ token: fresh, store: "Costco" })).status).toBe(503);
+  env.PREVIEW_LLM_DAILY = "300";
+  expect((await arrive({ token: fresh, store: "Costco" })).status).toBe(200);
+});
+
+it("reaches nobody who has never texted Butler", async () => {
+  const { say, request, outbox } = setup();
+  await say("START");
+  const key = (await say("到店口令 妈妈")).match(/a1\.[\w-]+\.[\w-]+/)?.[0];
+  const before = outbox.length;
+  const res = await request("/api/arrive", JSON.stringify({ token: key, store: "Costco" }), {
+    "content-type": "application/json",
+  });
+  expect(await res.json()).toEqual({ ok: true, notified: 0, waiting: 0 });
+  expect(outbox.length).toBe(before);
 });

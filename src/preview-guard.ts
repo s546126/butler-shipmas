@@ -10,6 +10,9 @@ export const LIMITS = {
   sessionTtlMs: 60 * 60 * 1000,
   maxTurns: 12,
   tierCooldownMs: 10 * 60 * 1000,
+  // One broadcast per household per quarter hour; replies collected for 30 min.
+  arriveEveryMs: 15 * 60 * 1000,
+  collectForMs: 30 * 60 * 1000,
 };
 
 export interface Turn {
@@ -26,6 +29,23 @@ export interface GuardState {
   sessions: Record<string, { turns: Turn[]; at: number }>;
   // Model tiers that timed out or were unreachable, skipped until the time.
   down?: Record<string, number>;
+  // Arrival broadcasts. People are keyed by member pseudonym: a display
+  // name, the arrive-token version (bumped to revoke) and the Linq chat id,
+  // sealed with a Worker secret. Arrivals are keyed by household.
+  people?: Record<string, Person>;
+  arrivals?: Record<string, Arrival>;
+}
+
+export interface Person {
+  name?: string;
+  ver?: number;
+  chat?: string;
+}
+export interface Arrival {
+  by: string;
+  name: string;
+  store: string;
+  at: number;
 }
 
 export const emptyState = (): GuardState => ({
@@ -39,11 +59,22 @@ export type GuardRequest =
   | { op: "admit"; nonce: string; exp: number; sid: string; ip: string; now: number }
   | { op: "save"; sid: string; turns: Turn[]; now: number }
   | { op: "llm"; now: number; cap: number }
-  | { op: "report"; tiers: string[]; now: number };
+  | { op: "report"; tiers: string[]; now: number }
+  | { op: "person"; handles: string[] }
+  | { op: "person-set"; handle: string; name?: string; chat?: string; bump?: boolean }
+  | { op: "arrive"; household: string; by: string; name: string; store: string; now: number; cost: number; cap: number }
+  | { op: "arrival"; household: string; now: number }
+  | { op: "spend"; n: number; now: number; cap: number };
 
 export type GuardReply =
-  | { ok: true; turns?: Turn[]; skip?: string[] }
-  | { ok: false; reason: "replay" | "rate" | "busy" | "budget" | "bad" };
+  | {
+      ok: true;
+      turns?: Turn[];
+      skip?: string[];
+      people?: Record<string, Person>;
+      arrival?: Arrival;
+    }
+  | { ok: false; reason: "replay" | "rate" | "busy" | "budget" | "bad" | "recent" };
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 
@@ -63,6 +94,45 @@ export function step(s: GuardState, r: GuardRequest): GuardReply {
   if (r.op === "report") {
     s.down ??= {};
     for (const tier of r.tiers.slice(0, 4)) s.down[tier] = r.now + LIMITS.tierCooldownMs;
+    return { ok: true };
+  }
+  const today = (now: number) => {
+    const day = utcDay(now);
+    if (s.llm.day !== day) s.llm = { day, n: 0 };
+  };
+  if (r.op === "person") {
+    const people: Record<string, Person> = {};
+    for (const h of r.handles.slice(0, 50)) if (s.people?.[h]) people[h] = s.people[h];
+    return { ok: true, people };
+  }
+  if (r.op === "person-set") {
+    s.people ??= {};
+    const p = (s.people[r.handle] ??= {});
+    if (typeof r.name === "string") p.name = r.name.slice(0, 20);
+    if (typeof r.chat === "string") p.chat = r.chat.slice(0, 600);
+    if (r.bump) p.ver = (p.ver ?? 0) + 1;
+    return { ok: true, people: { [r.handle]: p } };
+  }
+  if (r.op === "arrival") {
+    const a = s.arrivals?.[r.household];
+    return { ok: true, arrival: a && r.now - a.at < LIMITS.collectForMs ? a : undefined };
+  }
+  if (r.op === "arrive") {
+    s.arrivals ??= {};
+    for (const [h, a] of Object.entries(s.arrivals))
+      if (r.now - a.at >= LIMITS.collectForMs) delete s.arrivals[h];
+    const last = s.arrivals[r.household];
+    if (last && r.now - last.at < LIMITS.arriveEveryMs) return { ok: false, reason: "recent" };
+    today(r.now);
+    if (s.llm.n + r.cost > r.cap) return { ok: false, reason: "budget" };
+    s.llm.n += r.cost;
+    s.arrivals[r.household] = { by: r.by, name: r.name, store: r.store, at: r.now };
+    return { ok: true };
+  }
+  if (r.op === "spend") {
+    today(r.now);
+    if (s.llm.n + r.n > r.cap) return { ok: false, reason: "budget" };
+    s.llm.n += r.n;
     return { ok: true };
   }
   if (r.op === "llm") {

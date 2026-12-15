@@ -37,6 +37,7 @@ export default {
         "/api/health",
         "/api/turns",
         "/api/brain",
+        "/api/arrive",
         "/checklist",
         contactPath,
       ].includes(url.pathname) &&

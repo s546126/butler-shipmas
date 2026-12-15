@@ -26,6 +26,10 @@ version of the affected Worker from Cloudflare. The former household service
 is separate, requires its original bindings and scheduler, and must not share
 a trial line or a trial database.
 
+## Arrival broadcast
+
+`POST /api/arrive` with a member's arrival key and a store name texts the rest of the household; replies within 30 minutes go on the list and the shopper gets the update. See the [arrival broadcast section](README.md#arrival-broadcast--到店广播) of the README for the Shortcut setup in English and Chinese.
+
 ## What to try
 
 On the companion page, choose the five examples in sequence. Buying 12 eggs,

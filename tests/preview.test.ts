@@ -198,7 +198,7 @@ it("sends free-form messages through the model chain within a daily budget and l
   expect(AI.run).toHaveBeenCalledTimes(1);
   expect(second.status).toBe(200);
   const everything = page + JSON.stringify([answer, second]);
-  for (const secret of [TEST_PREVIEW_KEY, AG_KEY, AG_URL, "ag.taild0f3e", "tokenfactory", "nebius", "qwen", "claude", "gemini", "workers"])
+  for (const secret of [TEST_PREVIEW_KEY, AG_KEY, AG_URL, "ag.example", "tokenfactory", "nebius", "qwen", "claude", "gemini", "workers"])
     expect(everything.toLowerCase()).not.toContain(secret.toLowerCase());
 });
 
@@ -252,7 +252,7 @@ it("skips an unreachable model tier for a while instead of waiting on it each ti
   });
   vi.stubGlobal("fetch", net);
   const guard = memoryGuard();
-  const env = { AI, AG_API_KEY: AG_KEY, AG_BASE_URL: "https://ag.taild0f3e.ts.net", PREVIEW_LLM_DAILY: "10" } as any;
+  const env = { AI, AG_API_KEY: AG_KEY, AG_BASE_URL: "https://ag.example.ts.net", PREVIEW_LLM_DAILY: "10" } as any;
   const odd = "grabbed two cartons of oat milk on the way home";
   expect((await understandWithModels(odd, env, guard, 7000))?.intent).toBe("bought");
   const tried = net.mock.calls.length;
@@ -261,4 +261,26 @@ it("skips an unreachable model tier for a while instead of waiting on it each ti
   expect((await understandWithModels(odd, env, guard, 7000))?.intent).toBe("bought");
   expect(net.mock.calls.length).toBe(tried);
   expect(AI.run).toHaveBeenCalledTimes(2);
+});
+
+it("plays out an arrival in the web preview behind the same one-time token", async () => {
+  const AI = fakeAi({ intent: "chitchat", language: "zh", items: [] });
+  const env = makeEnv({ AI });
+  expect((await post(env, { arrive: true, lang: "zh" })).status).toBe(401);
+  const say = await previewSession((path, body) => call(env, path, body), "zh");
+  const eggs = await say("鸡蛋没了");
+  const res = await post(env, { arrive: true, store: "Costco", token: eggs.token, lang: "zh" });
+  expect(res.status).toBe(200);
+  const data = await res.json();
+  const steps = data.arrive.steps as { who: string; text: string }[];
+  expect(steps.map((s) => s.who)).toEqual(["妈妈", "Butler → 爸爸", "爸爸", "Butler → 妈妈"]);
+  expect(steps[1].text).toMatch(/^妈妈到 Costco 了/);
+  expect(steps[1].text).toMatch(/鸡蛋/);
+  expect(steps[3].text).toMatch(/牛奶（爸爸加的）/);
+  expect(steps[3].text).toMatch(/面包（爸爸加的）/);
+  expect(steps[3].text).not.toMatch(/鸡蛋（爸爸加的）/);
+  expect(data.list).toMatch(/牛奶/);
+  expect(AI.run).not.toHaveBeenCalled();
+  // The token was spent.
+  expect((await post(env, { arrive: true, token: eggs.token, lang: "zh" })).status).toBe(409);
 });
