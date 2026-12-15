@@ -132,32 +132,39 @@ export async function deliver(
   m: Member,
   text: string,
   logText = text,
+  media?: string,
 ) {
   let status = "mock";
   if (db.env.LINQ_API_KEY) {
-    try {
-      const res = await fetch(
-        "https://api.linqapp.com/api/partner/v3/chats/" +
-          encodeURIComponent(m.chat_id) +
-          "/messages",
-        {
-          method: "POST",
-          signal: AbortSignal.timeout(8000),
-          headers: {
-            authorization: "Bearer " + db.env.LINQ_API_KEY,
-            "content-type": "application/json",
+    const send = async (parts: unknown[]) => {
+      try {
+        const res = await fetch(
+          "https://api.linqapp.com/api/partner/v3/chats/" +
+            encodeURIComponent(m.chat_id) +
+            "/messages",
+          {
+            method: "POST",
+            signal: AbortSignal.timeout(8000),
+            headers: {
+              authorization: "Bearer " + db.env.LINQ_API_KEY,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ message: { parts } }),
           },
-          body: JSON.stringify({
-            message: { parts: [{ type: "text", value: text }] },
-          }),
-        },
-      );
-      status = res.ok ? "sent" : "error:" + res.status;
-      if (res.status === 403 && (await res.text()).includes("2024"))
-        status = "opted_out";
-    } catch {
-      status = "error:network";
-    }
+        );
+        let result = res.ok ? "sent" : "error:" + res.status;
+        if (res.status === 403 && (await res.text()).includes("2024"))
+          result = "opted_out";
+        return result;
+      } catch {
+        return "error:network";
+      }
+    };
+    const textPart = { type: "text", value: text };
+    status = await send(media ? [textPart, { type: "media", url: media }] : [textPart]);
+    // If the file is refused, still send the text with a download link.
+    if (media && status.startsWith("error:"))
+      status = await send([{ type: "text", value: text + "\n" + media }]);
     if (status === "opted_out")
       await db.run("UPDATE members SET opted_out=1 WHERE handle=?", m.handle);
   }

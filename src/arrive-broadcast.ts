@@ -138,15 +138,27 @@ export const copy = {
   list: (l: string, items: string) =>
     items ? (zh(l) ? "🛒 要买：" + items : "🛒 To buy: " + items) : zh(l) ? "🛒 清单是空的。" : "🛒 The list is empty.",
   by: (l: string, item: string, who: string) => (zh(l) ? `${item}（${who}加的）` : `${item} (from ${who})`),
-  link: (l: string, url: string) =>
-    zh(l) ? `你的到店链接：${url} 点开照着设置` : `Your arrival link: ${url} Open it and follow the steps.`,
+  card: (l: string, named: boolean) =>
+    zh(l)
+      ? "点下面的快捷指令安装「Butler 到店通知」，再打开 快捷指令→自动化→到达，选常去的店、选「立即运行」、运行它。到店时它会给我发「📍 到店了」，我来通知家人。" +
+        (named ? "" : "想让家人看到称呼，发「到店设置 妈妈」。")
+      : "Tap the Shortcut below to add \"Butler Arrival\", then in Shortcuts → Automation → Arrive pick your usual store, choose Run Immediately and run it. On arrival it texts me \"📍 Arrived\" and I tell your family." +
+        (named ? "" : " To show your name, text \"arrive key Mom\"."),
+  cardRecent: (l: string) =>
+    zh(l)
+      ? "快捷指令刚发过，往上翻点一下就能安装。要重新发，回「重发快捷指令」。"
+      : "I sent the Shortcut recently; scroll up and tap it to add it. Text \"resend shortcut\" to get it again.",
+  installed: (l: string) =>
+    zh(l)
+      ? "到店通知已经装好了，到店时会自动告诉家人。换了手机就回「重发快捷指令」。"
+      : "Arrival alerts are set up; your family hears when you reach the store. New phone? Text \"resend shortcut\".",
   defaultStore: (l: string) => (zh(l) ? "超市" : "the store"),
   postOnly: (l: string) =>
     zh(l) ? "快捷指令里把「获取 URL 内容」的方法改成 POST。" : "Set the method of Get Contents of URL to POST.",
   badLink: (l: string) =>
     zh(l)
-      ? "这个到店链接无效或已作废。给 Butler 发「到店口令」获取新链接。"
-      : "This arrival link is invalid or revoked. Text Butler \"arrive key\" for a new one.",
+      ? "这个到店链接无效或已作废。给 Butler 发「到店设置」重新设置。"
+      : "This arrival link is invalid or revoked. Text Butler \"arrival setup\" to set up again.",
   arriveFailed: (l: string, reason?: string) =>
     reason === "recent"
       ? zh(l) ? "15 分钟内已经通知过家人了。" : "The family was told in the last 15 minutes."
@@ -169,18 +181,37 @@ export const copy = {
       : zh(l) ? "没有家人能收到。" : "No family member could be told.") + wait;
   },
   revoked: (l: string) =>
-    zh(l) ? "到店链接已作废。需要时再发「到店口令」换新的。" : "Arrival link revoked. Text \"arrive key\" for a new one.",
+    zh(l) ? "到店链接和口令已作废。需要时发「到店设置」重新设置。" : "Arrival links and keys revoked. Text \"arrival setup\" to set up again.",
 };
 
-// "到店口令 妈妈" / "arrive key Mom" issues a key (and sets the display name);
-// "撤销到店口令" / "revoke arrive key" revokes it.
-export function arriveCommand(text: string): { kind: "issue"; name?: string } | { kind: "revoke" } | undefined {
+// "到店设置" / "到店口令 妈妈" / "arrive key Mom" / "arrival setup" ask for the
+// Shortcut (and may set the display name); "重发快捷指令" / "resend shortcut"
+// sends it again; "撤销到店口令" / "revoke arrive key" revokes links and keys.
+// "📍 到店了", "📍 到 Costco 了" or "📍 Arrived at Costco" is the Shortcut
+// reporting an arrival from the member's own phone.
+export type ArriveCommand =
+  | { kind: "setup"; name?: string; force?: boolean }
+  | { kind: "revoke" }
+  | { kind: "arrived"; store?: string };
+
+export function arriveCommand(text: string): ArriveCommand | undefined {
   const s = text.trim();
   if (/^(?:撤销到店口令|revoke arrive key)$/i.test(s)) return { kind: "revoke" };
-  const m = s.match(/^(?:到店口令|arrive key)(?:\s+(.{1,20}))?$/i);
+  if (/^(?:重发快捷指令|resend shortcut)$/i.test(s)) return { kind: "setup", force: true };
+  const pin = s.match(/^📍\s*(.*)$/su);
+  if (pin) {
+    const rest = pin[1].trim();
+    const named =
+      rest.match(/^到\s*(.+?)\s*(?:了|啦)?[。.!！]?$/u)?.[1] ??
+      rest.match(/^arrived\s+at\s+(.+?)[.!]?$/i)?.[1];
+    const plain = /^(?:到店了|到了|arrived[.!]?)?$/i.test(rest);
+    const store = plain ? undefined : cleanStore(named ?? rest);
+    return { kind: "arrived", store: store && !/^店$/.test(store) ? store : undefined };
+  }
+  const m = s.match(/^(?:到店口令|到店设置|arrive key|arrival setup)(?:\s+(.{1,20}))?$/i);
   if (!m) return;
   const name = m[1]?.replace(/[\u0000-\u001f<>]/g, "").trim();
-  return { kind: "issue", name: name || undefined };
+  return { kind: "setup", name: name || undefined };
 }
 
 export function cleanStore(raw: unknown) {

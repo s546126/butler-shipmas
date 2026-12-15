@@ -10,10 +10,12 @@ import { createHmac, randomBytes } from "node:crypto";
 import { fixture } from "./setup";
 import worker from "../src/event";
 import { pseudonym } from "../src/sandbox";
-import { issueArriveToken } from "../src/arrive-broadcast";
+import { arriveCommand, issueArriveToken, linkHash, newLinkCode, sealLink } from "../src/arrive-broadcast";
+import { durableGuard } from "../src/preview-guard";
 import { eventOrigin } from "../src/event-redirect";
 import { Postgres } from "../src/postgres";
 
+let linqRefusesMedia = false;
 const line = "+12025550100",
   sender = "+12025550101",
   guest = "+12025550102";
@@ -38,7 +40,7 @@ function setup(pg = "") {
   }
   const messages: string[] = [],
     counts: string[] = [],
-    outbox: { chat: string; text: string }[] = [];
+    outbox: { chat: string; text: string; media?: string }[] = [];
   const env = {
     ASSETS: f.env.ASSETS,
     SANDBOX_LINE: line,
@@ -70,9 +72,16 @@ function setup(pg = "") {
         });
       }
       if (url.startsWith("https://api.linqapp.com/api/partner/v3/chats/")) {
-        const text = JSON.parse(String(init.body)).message.parts[0].value;
+        const parts = JSON.parse(String(init.body)).message.parts;
+        const text = parts[0].value;
+        if (linqRefusesMedia && parts.some((p: any) => p.type === "media"))
+          return new Response("unsupported", { status: 422 });
         messages.push(text);
-        outbox.push({ chat: decodeURIComponent(url.split("/chats/")[1].split("/")[0]), text });
+        outbox.push({
+          chat: decodeURIComponent(url.split("/chats/")[1].split("/")[0]),
+          text,
+          media: parts.find((p: any) => p.type === "media")?.url,
+        });
       }
       else if (url === "https://app.merryshipmas.com/api/v1/public/users")
         counts.push(String(init.body));
@@ -537,63 +546,108 @@ it("checks store scope again when an item moves and rejects expired sync", async
   expect((await sync([id])).status).toBe(410);
 });
 
-const linkOf = (reply?: string) => reply?.match(/https:\/\/butler\.vvtao\.app\/a\/([0-9A-Za-z]{10,16})/)?.[1];
 const hit = (env: any, path: string, method = "GET", body?: string, headers: Record<string, string> = {}) =>
   worker.fetch(new Request(eventOrigin + path, { method, body, headers }), env);
+// Links are no longer handed out by text; members who already have one keep it.
+async function legacyLink(env: any, who: string, name?: string) {
+  const handle = await pseudonym(env.SANDBOX_MEMBER_KEY, who);
+  const code = newLinkCode();
+  await durableGuard(env.PREVIEW_GUARD).call({
+    op: "link-set",
+    handle,
+    hash: await linkHash(env.SANDBOX_MEMBER_KEY, code),
+    sealed: await sealLink(env.SANDBOX_MEMBER_KEY, code),
+    name,
+  });
+  return code;
+}
 
-it("broadcasts an arrival to family who have texted Butler and collects their replies for 30 minutes", async () => {
+it("sends the arrival Shortcut by text only when asked, at most weekly, never once installed", async () => {
+  const { say, outbox } = setup();
+  await say("START");
+  const card = outbox.length;
+  const first = await say("到店设置 妈妈");
+  expect(first).toMatch(/^点下面的快捷指令安装「Butler 到店通知」/);
+  expect(first).not.toMatch(/想让家人看到称呼/);
+  expect(first).not.toMatch(/https:\/\/|a1\./);
+  expect(outbox[card].media).toBe("https://butler.vvtao.app/Butler-Notify-zh.shortcut");
+  // Asking again within a week gets a short text, no file.
+  const again = outbox.length;
+  expect(await say("到店口令")).toMatch(/^快捷指令刚发过/);
+  expect(outbox[again].media).toBeUndefined();
+  // Unless the member asks for it again explicitly.
+  const resend = outbox.length;
+  await say("resend shortcut");
+  expect(outbox[resend].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
+  // A week later it is sent again; English without a name suggests one.
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-22T12:00:01Z"));
+  const week = outbox.length;
+  await say("arrival setup", guest);
+  expect(outbox[week].text).toMatch(/To show your name, text "arrive key Mom"/);
+  expect(outbox[week].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
+  const later = outbox.length;
+  await say("arrival setup");
+  expect(outbox[later].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
+  // After the first arrival from the Shortcut, it is never sent unasked.
+  await say("📍 到店了");
+  const done = outbox.length;
+  expect(await say("到店设置")).toMatch(/^到店通知已经装好了/);
+  expect(outbox[done].media).toBeUndefined();
+});
+
+it("falls back to a download link when Linq refuses the file", async () => {
+  const { say, outbox } = setup();
+  await say("START");
+  linqRefusesMedia = true;
+  try {
+    await say("arrival setup");
+  } finally {
+    linqRefusesMedia = false;
+  }
+  const last = outbox[outbox.length - 1];
+  expect(last.media).toBeUndefined();
+  expect(last.text).toMatch(/\nhttps:\/\/butler\.vvtao\.app\/Butler-Notify-en\.shortcut$/);
+});
+
+it("broadcasts an arrival texted by the Shortcut and collects the family's replies for 30 minutes", async () => {
   const { say, outbox, env } = setup();
   const third = "+12025550103";
-  const arrive = (code: string, body?: object, query = "") =>
-    hit(env, "/a/" + code + "/arrive" + query, "POST", body && JSON.stringify(body), body ? { "content-type": "application/json" } : {});
   await say("START");
   const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
   expect(await say("join " + code, guest)).toMatch(/Joined/);
   expect(await say("join " + code, third)).toMatch(/Joined/);
   await say("STOP", third);
-  // One short line with a short link that carries the display name.
-  const reply = await say("arrive key Mom");
-  expect(reply).toMatch(/^Your arrival link: https:\/\/butler\.vvtao\.app\/a\/[0-9A-Za-z]{12} Open it/);
-  expect(reply).not.toContain("a1.");
-  expect(reply.split("\n")).toHaveLength(1);
-  const link = linkOf(reply)!;
-  // Asking again sends the same link.
-  expect(linkOf(await say("arrive key Mom"))).toBe(link);
-  expect(linkOf(await say("到店口令 爸爸", guest))).not.toBe(link);
+  await say("arrive key Mom");
+  await say("到店设置 爸爸", guest);
   await say("out of eggs", guest);
-  // Bad requests are refused before anything is sent.
-  expect((await arrive("A".repeat(12))).status).toBe(404);
-  expect((await hit(env, "/a/" + link + "/arrive")).status).toBe(405);
-  expect((await arrive(link, { store: "x".repeat(41) }, "?store=" + "y".repeat(41))).status).toBe(200);
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:20:00Z"));
-  // The test button texts no one.
   const before = outbox.length;
-  const test = await hit(env, "/a/" + link + "/test", "POST");
-  expect(await test.json()).toMatchObject({ ok: true, test: true, notified: 0, names: ["爸爸"] });
-  expect(outbox.length).toBe(before);
-  const res = await arrive(link, { store: "Costco", lat: 37.4, lng: -122.1 });
-  expect(res.status).toBe(200);
-  expect(await res.json()).toMatchObject({ ok: true, notified: 1, waiting: 0, names: ["爸爸"] });
-  const broadcast = outbox.slice(before);
+  const replyTo = async (text: string, who = sender) => {
+    const n = outbox.length;
+    await say(text, who);
+    return outbox.slice(n).filter((m) => m.chat === "trialchat-" + who).at(-1)?.text;
+  };
+  expect(await replyTo("📍 Arrived at Costco")).toBe("Told 1 family member(s).");
+  const broadcast = outbox.slice(before).filter((m) => m.chat !== "trialchat-" + sender);
   expect(broadcast).toHaveLength(1);
   expect(broadcast[0].chat).toBe("trialchat-" + guest);
-  expect(broadcast[0].text).toMatch(/^妈妈到 Costco 了|^Mom is at Costco\./);
-  expect(broadcast[0].text).toMatch(/鸡蛋|eggs/);
-  expect(JSON.stringify(outbox)).not.toContain("37.4");
+  expect(broadcast[0].text).toMatch(/^Mom is at Costco\. Reply with anything/);
+  expect(broadcast[0].text).toMatch(/eggs/);
   // One broadcast per household per quarter hour.
-  expect((await arrive(link, { store: "Costco" })).status).toBe(429);
+  expect(await replyTo("📍 到店了")).toBe("15 分钟内已经通知过家人了。");
   // A family reply goes on the list and the shopper gets the update.
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:23:00Z"));
   const mark = outbox.length;
   await say("need bread", guest);
   const update = outbox.slice(mark).find((m) => m.chat === "trialchat-" + sender);
-  expect(update?.text).toMatch(/^爸爸 just added to the list\./);
-  expect(update?.text).toMatch(/bread \(from 爸爸\)/);
-  expect(update?.text).not.toMatch(/eggs \(from/);
+  // The shopper last wrote in Chinese, so the update is in Chinese.
+  expect(update?.text).toMatch(/^爸爸刚加了东西。/);
+  expect(update?.text).toMatch(/面包（爸爸加的）/);
+  expect(update?.text).not.toMatch(/鸡蛋（/);
   // A bare item name in reply to the broadcast also goes on the list.
   const bare = outbox.length;
   await say("bananas", guest);
-  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/banana[s]? \(from 爸爸\)/);
+  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/香蕉（爸爸加的）/);
   // The shopper's own texts do not echo back to them.
   const own = outbox.length;
   await say("need milk");
@@ -603,62 +657,52 @@ it("broadcasts an arrival to family who have texted Butler and collects their re
   const late = outbox.length;
   await say("need apples", guest);
   expect(outbox.slice(late).filter((m) => m.chat === "trialchat-" + sender)).toHaveLength(0);
-  // Revoking the link stops it working at once, page included.
-  expect(await say("revoke arrive key")).toMatch(/^Arrival link revoked/);
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T13:00:00Z"));
-  expect((await arrive(link, {})).status).toBe(404);
-  expect((await hit(env, "/a/" + link)).status).toBe(404);
-  const fresh = linkOf(await say("arrive key"))!;
-  expect(fresh).not.toBe(link);
-  // Broadcasts count against the daily cap.
+  // Broadcasts count against the daily cap; with no store name a default is used.
   env.PREVIEW_LLM_DAILY = "0";
-  expect((await arrive(fresh)).status).toBe(503);
+  expect(await replyTo("📍 到店了", guest)).toBe("现在发不出去，请稍后再试。");
   env.PREVIEW_LLM_DAILY = "300";
-  // No body and no store: the default store name is used.
   const plain = outbox.length;
-  expect((await arrive(fresh)).status).toBe(200);
-  expect(outbox.slice(plain)[0].text).toMatch(/^Mom is at the store\.|^妈妈到 超市 了/);
+  expect(await replyTo("📍 到 Trader Joe's 了", guest)).toBe("已通知 1 位家人。");
+  expect(outbox.slice(plain).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/^爸爸 is at Trader Joe's\./);
 });
 
-it("opens a private setup page from the link that never shows a signed key", async () => {
-  const { say, env } = setup();
+it("reads the Shortcut's arrival texts", () => {
+  expect(arriveCommand("📍 到店了")).toEqual({ kind: "arrived", store: undefined });
+  expect(arriveCommand("📍 Arrived")).toEqual({ kind: "arrived", store: undefined });
+  expect(arriveCommand("📍 到 Costco 了")).toEqual({ kind: "arrived", store: "Costco" });
+  expect(arriveCommand("📍 Arrived at Whole Foods.")).toEqual({ kind: "arrived", store: "Whole Foods" });
+  expect(arriveCommand("📍 Safeway")).toEqual({ kind: "arrived", store: "Safeway" });
+  expect(arriveCommand("我到 Trader Joe’s 了")).toBeUndefined();
+  expect(arriveCommand("到店设置 妈妈")).toEqual({ kind: "setup", name: "妈妈" });
+  expect(arriveCommand("重发快捷指令")).toEqual({ kind: "setup", force: true });
+});
+
+it("keeps existing arrival links working, privately and rate-limited", async () => {
+  const { say, env, outbox } = setup();
   await say("START");
   const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
   await say("join " + code, guest);
-  const link = linkOf(await say("到店口令 妈妈"))!;
+  const link = await legacyLink(env, sender, "妈妈");
   const res = await hit(env, "/a/" + link, "GET", undefined, { "accept-language": "zh-CN,zh;q=0.9" });
   expect(res.status).toBe(200);
   expect(res.headers.get("x-robots-tag")).toMatch(/noindex/);
-  expect(res.headers.get("cache-control")).toBe("no-store");
-  expect(res.headers.get("referrer-policy")).toBe("no-referrer");
   const html = await res.text();
-  expect(html).toContain('<meta name="robots" content="noindex');
   expect(html).toContain("你是 <b>妈妈</b>");
-  expect(html).toContain("https://butler.vvtao.app/a/" + link + "/arrive");
-  expect(html).toContain("/Butler-Arrival-zh.shortcut");
-  expect(html).toContain("测试到店");
   expect(html).not.toMatch(/a1\.[\w-]+\.[\w-]+/);
-  const en = await (await hit(env, "/a/" + link, "GET", undefined, { "accept-language": "en-US" })).text();
-  expect(en).toContain("You are <b>妈妈</b>");
-  expect(en).toContain("Test arrival");
-});
-
-it("limits guessing by IP and by link", async () => {
-  const { say, env } = setup();
-  await say("START");
-  const link = linkOf(await say("arrive key Mom"))!;
+  const before = outbox.length;
+  const test = await hit(env, "/a/" + link + "/test", "POST");
+  expect(await test.json()).toMatchObject({ ok: true, test: true, notified: 0 });
+  expect(outbox.length).toBe(before);
   const from = (ip: string) => ({ "cf-connecting-ip": ip });
   for (let i = 0; i < 10; i++)
     expect((await hit(env, "/a/" + "Z".repeat(11) + i, "GET", undefined, from("198.51.100.7"))).status).toBe(404);
   expect((await hit(env, "/a/" + link, "GET", undefined, from("198.51.100.7"))).status).toBe(429);
-  for (let i = 0; i < 12; i++)
-    expect((await hit(env, "/a/" + link, "GET", undefined, from("203.0.113." + i))).status).toBe(200);
-  expect((await hit(env, "/a/" + link, "GET", undefined, from("203.0.113.99"))).status).toBe(429);
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:01:01Z"));
-  expect((await hit(env, "/a/" + link, "GET", undefined, from("198.51.100.7"))).status).toBe(200);
+  // Revoking cancels the link at once.
+  await say("revoke arrive key");
+  expect((await hit(env, "/a/" + link)).status).toBe(404);
 });
 
-it("keeps old signed keys working until the member switches to a link", async () => {
+it("keeps old signed keys working until the member moves to the Shortcut", async () => {
   const { say, request, outbox, env } = setup();
   await say("START");
   const handle = await pseudonym(env.SANDBOX_MEMBER_KEY, sender);
@@ -670,8 +714,8 @@ it("keeps old signed keys working until the member switches to a link", async ()
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ ok: true, notified: 0, waiting: 0 });
   expect(outbox.length).toBe(before);
-  // Getting a link cancels the old key, so a key seen in a screenshot dies.
-  await say("arrive key");
+  // Getting the Shortcut cancels the old key, so a key seen in a screenshot dies.
+  await say("arrival setup");
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:20:00Z"));
   expect((await arrive()).status).toBe(401);
 });

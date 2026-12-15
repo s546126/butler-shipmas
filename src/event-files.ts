@@ -2,7 +2,7 @@
 // sandbox.ts after the same activation, date and E.164 checks as SMS.
 export const contactPath = "/Butler.vcf";
 export const shortcutPath =
-  /^\/Butler-(?:(?:Arrive|Leave)-(?:en|zh|es|ja|ko|ar|fr|de)|Arrival-(?:en|zh))\.shortcut$/;
+  /^\/Butler-(?:(?:Arrive|Leave)-(?:en|zh|es|ja|ko|ar|fr|de)|(?:Arrival|Notify)-(?:en|zh))\.shortcut$/;
 
 export async function eventFile(
   req: Request,

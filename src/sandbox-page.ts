@@ -252,7 +252,7 @@ export async function preview(req: Request, deps: PreviewDeps) {
       arrive: {
         store,
         steps: [
-          { who: shopper, text: zh ? `到达 ${store}（快捷指令自动发送）` : `Arrived at ${store} (sent by the Shortcut)` },
+          { who: shopper, text: zh ? `📍 到 ${store} 了（快捷指令自动发送）` : `📍 Arrived at ${store} (sent by the Shortcut)` },
           { who: "Butler → " + partner, text: arriveCopy.broadcast(locale, shopper, store, before.list) },
           { who: partner, text: replyText },
           { who: "Butler → " + shopper, text: arriveCopy.update(locale, partner, arriveCopy.list(locale, labelled.join(" · "))) },
@@ -309,20 +309,18 @@ function arriveGuide(locale: Lang, line?: string) {
   const zh = locale === "zh";
   const steps = zh
     ? [
-        "给 Butler 发「到店口令 你的称呼」（例如「到店口令 妈妈」），会收到一条只属于你的短链接。",
-        "点开链接，页面已认出是你：复制里面的到店网址，点「添加快捷指令」并粘贴，或者自己加一个「获取 URL 内容」（方法 POST）。",
-        "「快捷指令」→「自动化」→「到达」，选你常去的店，选「立即运行」，运行「Butler 到店通知」。页面上的「测试到店」不发短信，只显示会通知谁。",
-        "到店时 Butler 会给家里其他人发短信；30 分钟内他们回复的东西会加进清单，并把标明谁加的最新清单发给你。",
+        "给 Butler 发「到店设置」（想让家人看到称呼就发「到店设置 妈妈」）。Butler 直接在短信里回一个快捷指令，点一下安装。",
+        "「快捷指令」→「自动化」→「到达」，选你常去的店，选「立即运行」，运行「Butler 到店通知」。",
+        "到店时它从你的手机给 Butler 发「📍 到店了」（想写店名可改成「📍 到 Costco 了」）。Butler 通知家里其他人；30 分钟内他们回复的东西会加进清单，并把标明谁加的最新清单发给你。",
       ]
     : [
-        "Text Butler \u201carrive key\u201d plus your name (e.g. \u201carrive key Mom\u201d). You get a short link that is yours alone.",
-        "Open it; the page already knows you. Copy the arrival URL, tap Add the Shortcut and paste it, or add one Get Contents of URL action (method POST) yourself.",
-        "In Shortcuts \u2192 Automation \u2192 Arrive, pick your usual store, choose Run Immediately and run \u201cButler Arrival\u201d. Test arrival on the page texts no one; it shows who would be told.",
-        "When you arrive, Butler texts the rest of the family. For 30 minutes, anything they reply goes on the list and you get the updated list showing who added what.",
+        "Text Butler \u201carrival setup\u201d (or \u201carrive key Mom\u201d to show your name). Butler replies with a Shortcut right in the chat; tap it to add it.",
+        "In Shortcuts \u2192 Automation \u2192 Arrive, pick your usual store, choose Run Immediately and run \u201cButler Arrival\u201d.",
+        "On arrival it texts Butler \u201c\ud83d\udccd Arrived\u201d from your phone (or \u201c\ud83d\udccd Arrived at Costco\u201d). Butler tells the rest of the family; for 30 minutes anything they reply goes on the list and you get the update showing who added what.",
       ];
   const note = zh
-    ? "Linq 试用号码只能给先发过消息的号码发短信：家人要先给 Butler 发一次 START（或任意一条消息）才能收到广播。只收店名，不收定位。链接就是凭证，别转发；发「撤销到店口令」立即作废，回 STOP 不再接收。"
-    : "The Linq trial number can only text people who have messaged it first: each family member must text Butler START (or anything) once to get broadcasts. Only the store name is sent, never your location. The link is your credential, so don't share it; text \u201crevoke arrive key\u201d to cancel it at once. Reply STOP to stop receiving.";
+    ? "Linq 试用号码只能给先发过消息的号码发短信：家人要先给 Butler 发一次 START（或任意一条消息）才能收到广播。只收店名，不收定位。快捷指令一周最多自动发一次，要重发回「重发快捷指令」。回 STOP 不再接收。"
+    : "The Linq trial number can only text people who have messaged it first: each family member must text Butler START (or anything) once to get broadcasts. Only the store name is sent, never your location. Butler sends the Shortcut at most once a week; text \u201cresend shortcut\u201d to get it again. Reply STOP to stop receiving.";
   return `<section id="arrive"><h2>${zh ? "到店广播" : "Arrival broadcast"}</h2><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol><small>${note}</small>${line ? "" : `<small>${zh ? "短信暂未接通，可先用上面的「模拟到店」。" : "Texting isn't connected yet; try Simulate arriving above."}</small>`}</section>`;
 }
 

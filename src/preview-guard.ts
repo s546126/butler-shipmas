@@ -49,6 +49,9 @@ export interface Person {
   // The member's arrival link: the code's hash and the code, sealed.
   link?: string;
   code?: string;
+  // When the Shortcut was last sent, and when its first arrival came in.
+  cardAt?: number;
+  installed?: number;
 }
 export interface Arrival {
   by: string;
@@ -70,7 +73,16 @@ export type GuardRequest =
   | { op: "llm"; now: number; cap: number }
   | { op: "report"; tiers: string[]; now: number }
   | { op: "person"; handles: string[] }
-  | { op: "person-set"; handle: string; name?: string; chat?: string; bump?: boolean }
+  | {
+      op: "person-set";
+      handle: string;
+      name?: string;
+      chat?: string;
+      bump?: boolean;
+      retire?: boolean;
+      cardAt?: number;
+      installed?: number;
+    }
   | { op: "link-set"; handle: string; hash: string; sealed: string; name?: string }
   | { op: "link"; hash: string; ip: string; now: number }
   | { op: "arrive"; household: string; by: string; name: string; store: string; now: number; cost: number; cap: number }
@@ -122,6 +134,10 @@ export function step(s: GuardState, r: GuardRequest): GuardReply {
     const p = (s.people[r.handle] ??= {});
     if (typeof r.name === "string") p.name = r.name.slice(0, 20);
     if (typeof r.chat === "string") p.chat = r.chat.slice(0, 600);
+    if (typeof r.cardAt === "number") p.cardAt = r.cardAt;
+    if (typeof r.installed === "number") p.installed ??= r.installed;
+    // Retire older signed keys without touching the member's link.
+    if (r.retire) p.ver = (p.ver ?? 0) + 1;
     if (r.bump) {
       // Revoking cancels both the signed key and the arrival link.
       p.ver = (p.ver ?? 0) + 1;

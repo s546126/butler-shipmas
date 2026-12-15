@@ -102,6 +102,52 @@ export function arrivalShortcut(lang) {
   };
 }
 
+// The arrival alert sent from the member's own phone: one message to the
+// Butler line. Butler knows the sender, so the file holds no personal data
+// and is the same for everyone. The line number is the public event line.
+export const ARRIVED = { zh: "📍 到店了", en: "📍 Arrived" };
+export function notifyShortcut(lang, line) {
+  if (lang !== "zh" && lang !== "en") throw Error("Unknown language");
+  if (!/^\+[1-9]\d{7,14}$/.test(line ?? "")) throw Error("Need the E.164 event line");
+  const phone = randomUUID().toUpperCase();
+  return {
+    WFWorkflowName: lang === "zh" ? "Butler 到店通知" : "Butler Arrival",
+    WFWorkflowIcon: { WFWorkflowIconStartColor: 463140863, WFWorkflowIconGlyphNumber: 61440 },
+    WFWorkflowTypes: [],
+    WFWorkflowInputContentItemClasses: [],
+    WFWorkflowImportQuestions: [],
+    WFWorkflowActions: [
+      action("comment", {
+        WFCommentActionText:
+          lang === "zh"
+            ? "到店时给 Butler 发「📍 到店了」，Butler 会通知家人。想写店名就改成「📍 到 Costco 了」。"
+            : "Texts Butler \"📍 Arrived\" so it tells your family. To name the store, change it to \"📍 Arrived at Costco\".",
+      }),
+      action("phonenumber", {
+        UUID: phone,
+        WFPhoneNumber: { Value: { string: line, attachmentsByRange: {} }, WFSerializationType: "WFTextTokenString" },
+      }),
+      action("sendmessage", {
+        IntentAppDefinition: {
+          BundleIdentifier: "com.apple.MobileSMS",
+          IntentClassName: "INSendMessageIntent",
+          Name: "Messages",
+          TeamIdentifier: "0000000000",
+        },
+        ShowWhenRun: false,
+        WFSendMessageActionRecipients: {
+          Value: { Type: "ActionOutput", OutputUUID: phone, OutputName: "Phone Number" },
+          WFSerializationType: "WFTextTokenAttachment",
+        },
+        WFSendMessageContent: {
+          Value: { string: ARRIVED[lang], attachmentsByRange: {} },
+          WFSerializationType: "WFTextTokenString",
+        },
+      }),
+    ],
+  };
+}
+
 const sign = (workflow, file) => {
   const dir = mkdtempSync(join(tmpdir(), "butler-public-"));
   const input = join(dir, file);
@@ -109,9 +155,18 @@ const sign = (workflow, file) => {
   execFileSync("/usr/bin/plutil", ["-convert", "binary1", "-o", input, "-"], {
     input: JSON.stringify(workflow),
   });
-  execFileSync("/usr/bin/shortcuts", ["sign", "--mode", "anyone", "--input", input, "--output", output], {
-    timeout: 60000,
-  });
+  // Signing goes through Apple and fails now and then; retry a few times.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync("/usr/bin/shortcuts", ["sign", "--mode", "anyone", "--input", input, "--output", output], {
+        timeout: 60000,
+        stdio: "pipe",
+      });
+      break;
+    } catch (error) {
+      if (attempt >= 4) throw error;
+    }
+  }
   const data = readFileSync(output);
   if (data.toString("ascii", 0, 4) !== "AEA1") throw Error("Expected signed Apple archive");
   return data;
@@ -124,6 +179,15 @@ if (
   if (process.platform !== "darwin" || process.argv[2] !== "--sign")
     throw Error("To sign public templates on macOS, pass --sign");
   const dir = mkdtempSync(join(tmpdir(), "butler-public-"));
+  const line = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").match(/"SANDBOX_LINE": "(\+\d+)"/)[1];
+  for (const lang of ["en", "zh"]) {
+    const file = "Butler-Notify-" + lang + ".shortcut";
+    const dest = new URL("../sandbox-assets/" + file, import.meta.url);
+    if (existsSync(dest) && !process.argv.includes("--replace")) continue;
+    const data = sign(notifyShortcut(lang, line), file);
+    writeFileSync(dest, data);
+    console.log(file, data.length, "bytes");
+  }
   for (const lang of ["en", "zh"]) {
     const file = "Butler-Arrival-" + lang + ".shortcut";
     const dest = new URL("../sandbox-assets/" + file, import.meta.url);

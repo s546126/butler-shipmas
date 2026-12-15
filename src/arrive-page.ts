@@ -35,7 +35,7 @@ export interface ArrivalInfo {
 const text = {
   zh: {
     title: "到店通知",
-    bad: "这个到店链接无效或已作废。给 Butler 发「到店口令」获取新链接。",
+    bad: "这个到店链接无效或已作废。给 Butler 发「到店设置」重新设置。",
     you: (name: string) => `你是 <b>${name}</b>。`,
     unnamed: "家人",
     family: (others: number, reachable: string[]) =>
@@ -63,7 +63,7 @@ const text = {
   },
   en: {
     title: "Arrival alerts",
-    bad: 'This arrival link is invalid or revoked. Text Butler "arrive key" for a new one.',
+    bad: 'This arrival link is invalid or revoked. Text Butler "arrival setup" to set up again.',
     you: (name: string) => `You are <b>${name}</b>.`,
     unnamed: "a family member",
     family: (others: number, reachable: string[]) =>

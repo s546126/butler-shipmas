@@ -28,7 +28,7 @@ a trial line or a trial database.
 
 ## Arrival broadcast
 
-A member's arrival link (`/a/<code>`, from texting `arrive key`) opens a setup page; `POST /a/<code>/arrive` texts the rest of the household; replies within 30 minutes go on the list and the shopper gets the update. See the [arrival broadcast section](README.md#arrival-broadcast--到店广播) of the README for the Shortcut setup in English and Chinese.
+Texting `arrival setup` sends the member a signed Shortcut; on arrival it texts Butler `📍 Arrived` and Butler texts the rest of the household; replies within 30 minutes go on the list and the shopper gets the update. See the [arrival broadcast section](README.md#arrival-broadcast--到店广播) of the README for the Shortcut setup in English and Chinese.
 
 ## What to try
 

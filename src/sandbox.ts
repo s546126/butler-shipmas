@@ -28,12 +28,9 @@ import {
   displayName,
   LINK_CODE,
   linkHash,
-  newLinkCode,
   openChat,
-  openLink,
   readArriveToken,
   sealChat,
-  sealLink,
   summarise,
   type ListRow,
 } from "./arrive-broadcast";
@@ -268,15 +265,43 @@ async function prepareReply(
         ? rules
         : ((await understandWithModels(text, env, guard, 7000).catch(() => undefined)) ?? rules);
   if (command && guard) {
-    return {
+    const reply = (answer: string, media?: string, action: Action = "arrive_key") => ({
       member: { ...m, chat_id: chat },
-      action: "arrive_key" as Action,
-      answer:
-        command.kind === "revoke"
-          ? (await guard.call({ op: "person-set", handle: id, bump: true }), arriveCopy.revoked(lang))
-          : arriveCopy.link(lang, await arrivalLink(guard, env.SANDBOX_MEMBER_KEY!, id, command.name)),
+      action,
+      answer,
+      media,
       menu: undefined,
-    };
+    });
+    if (command.kind === "revoke") {
+      await guard.call({ op: "person-set", handle: id, bump: true });
+      return reply(arriveCopy.revoked(lang));
+    }
+    const now = Date.now();
+    const found = await guard.call({ op: "person", handles: [id] });
+    const me = found.ok ? found.people?.[id] : undefined;
+    if (command.kind === "arrived") {
+      // The Shortcut reports from the member's own phone, so the sender is
+      // the shopper; no link or key is needed.
+      await guard.call({ op: "person-set", handle: id, installed: now });
+      const r = await broadcastArrival(db, env, guard, id, me, command.store ?? arriveCopy.defaultStore(lang), false);
+      return reply(
+        "status" in r
+          ? arriveCopy.arriveFailed(lang, (r.body as { error?: string }).error)
+          : arriveCopy.arriveResult(lang, r),
+        undefined,
+        "arrive",
+      );
+    }
+    if (command.name) await guard.call({ op: "person-set", handle: id, name: command.name });
+    if (me?.installed && !command.force) return reply(arriveCopy.installed(lang));
+    if (!command.force && me?.cardAt && now - me.cardAt < CARD_EVERY_MS) return reply(arriveCopy.cardRecent(lang));
+    // Send the Shortcut file, at most once a week unless asked again. Any
+    // older signed key stops working once the member moves to the Shortcut.
+    await guard.call({ op: "person-set", handle: id, cardAt: now, retire: true });
+    return reply(
+      arriveCopy.card(lang, !!(command.name || me?.name)),
+      eventOrigin + "/Butler-Notify-" + (lang === "zh" ? "zh" : "en") + ".shortcut",
+    );
   }
   // A model reading that names items but no list action is a request too.
   if (
@@ -416,20 +441,7 @@ async function rememberChat(guard: GuardClient, env: Settings, handle: string, c
     .catch(() => {});
 }
 
-// The member's arrival link. Asking again sends the same link; a revoked
-// member gets a new one. The code is never stored or logged in the clear.
-async function arrivalLink(guard: GuardClient, secret: string, handle: string, name?: string) {
-  const me = await guard.call({ op: "person", handles: [handle] });
-  const person = me.ok ? me.people?.[handle] : undefined;
-  let code = person?.link ? await openLink(secret, person.code) : undefined;
-  if (code && (await linkHash(secret, code)) === person!.link) {
-    if (name) await guard.call({ op: "person-set", handle, name });
-  } else {
-    code = newLinkCode();
-    await guard.call({ op: "link-set", handle, hash: await linkHash(secret, code), sealed: await sealLink(secret, code), name });
-  }
-  return eventOrigin + "/a/" + code;
-}
+const CARD_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 
 const listRows = (db: TrialStore, household: number) =>
   db.rows<ListRow>(
@@ -794,6 +806,7 @@ export default {
           reply.member,
           reply.answer,
           reply.action,
+          "media" in reply ? reply.media : undefined,
         );
         if (sent === "sent") {
           if (reply.menu)
