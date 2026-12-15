@@ -1,4 +1,5 @@
 import activity from "../src/event-activity.json";
+import { TEST_PREVIEW_KEY, fakeGuardNamespace, previewSay, previewSession } from "./preview-helpers";
 import { readFileSync } from "node:fs";
 import languages from "../src/languages.json";
 import copy from "../src/event-copy.json";
@@ -44,6 +45,8 @@ function setup(pg = "") {
     SANDBOX_LINQ_WEBHOOK_SECRET: "whsec_" + key.toString("base64"),
     SANDBOX_LINQ_API_KEY: "only-a-fixture",
     MS_INGEST_KEY: "only-a-test",
+    PREVIEW_TOKEN_KEY: TEST_PREVIEW_KEY,
+    PREVIEW_GUARD: fakeGuardNamespace(),
   };
   vi.stubGlobal(
     "fetch",
@@ -146,12 +149,14 @@ it("before activation there is no fabricated traffic and no live or mock SMS pat
 });
 it("isolates browser trials from the signed, counted flow", async () => {
   const { request, rows } = setup();
-  const preview = (message: unknown, history: string[] = []) =>
-    request("/api/brain", JSON.stringify({ message, history }), {
-      "content-type": "application/json",
-    });
+  const send = (path: string, body?: string) =>
+    request(path, body, body ? { "content-type": "application/json" } : {});
+  const preview = async (message: unknown) => {
+    const { token } = await (await send("/api/brain")).json();
+    return send("/api/brain", JSON.stringify({ message, token }));
+  };
   const reply = async (message: string, history: string[] = []) =>
-    (await (await preview(message, history)).json()).reply;
+    (await previewSay(send, [...history, message], /\p{Script=Han}/u.test(message) ? "zh" : "en")).reply;
   expect(await reply("Shopping list", ["Out of eggs"])).toMatch(/egg/i);
   expect(
     await reply("Shopping list", [
@@ -166,6 +171,7 @@ it("isolates browser trials from the signed, counted flow", async () => {
   expect(await reply("采购清单")).toContain("空");
   expect((await preview({})).status).toBe(400);
   expect((await preview("a".repeat(4200))).status).toBe(413);
+  expect((await preview("a".repeat(201))).status).toBe(413);
   expect(rows("SELECT * FROM members")).toHaveLength(0);
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -413,16 +419,11 @@ it.each(Object.keys(languages))(
           : copy[lang].reminder,
       );
     }
-    const history: string[] = [];
-    const say = async (message: string) => {
-      const res = await request(
-        "/api/brain",
-        JSON.stringify({ lang, message, history }),
-        { "content-type": "application/json" },
-      );
-      history.push(message);
-      return (await res.json()).reply;
-    };
+    const session = await previewSession(
+      (path, body) => request(path, body, body ? { "content-type": "application/json" } : {}),
+      lang,
+    );
+    const say = async (message: string) => (await session(message)).reply;
     const examples = Array.from(
       doc
         .split('<div id="examples">')[1]

@@ -13,11 +13,14 @@ import type { Statement } from "./database";
 import { Store, tr, type Env } from "./core";
 import { Postgres } from "./postgres";
 import { verify } from "./index";
-import { parse } from "./parser";
 import { pantry } from "./pantry";
 import { countLinqSender } from "./shipmas";
 import { inbound, optOut, deliver } from "./service";
 import { sandboxPage, preview, limitedBody } from "./sandbox-page";
+import { fast, parse, resolveIntent, type Attempt, type Parsed } from "./parser";
+import { directQuery } from "./understand";
+import { issueToken, usableSecret } from "./preview-token";
+import { durableGuard, type GuardClient } from "./preview-guard";
 
 export type Settings = Pick<
   Env,
@@ -27,7 +30,69 @@ export type Settings = Pick<
   SANDBOX_ENABLED?: string;
   SANDBOX_LINE?: string;
   SANDBOX_MEMBER_KEY?: string;
+  // Model chain shared by texts and the web preview. Keys stay in Worker
+  // secrets; nothing about a provider is ever returned to a client.
+  AI?: Ai;
+  AG_API_KEY?: string;
+  AG_BASE_URL?: string;
+  NEBIUS_API_KEY?: string;
+  PREVIEW_TOKEN_KEY?: string;
+  PREVIEW_GUARD?: DurableObjectNamespace;
+  PREVIEW_LLM_DAILY?: string;
 };
+
+const guardOf = (env: Settings) =>
+  env.PREVIEW_GUARD ? durableGuard(env.PREVIEW_GUARD) : undefined;
+
+// Ask the model chain (Nebius, then AG, then Workers AI, with the rules as
+// the last resort) about a free-form message. Clear commands take the rules'
+// fast path. Each call counts against one daily budget shared by texts and
+// the web preview.
+export async function understandWithModels(
+  text: string,
+  env: Settings,
+  guard: GuardClient | undefined,
+  budgetMs: number,
+): Promise<Parsed | undefined> {
+  if (!guard || (!env.AI && !env.AG_API_KEY && !env.NEBIUS_API_KEY)) return;
+  // Clear commands and plain list or stock questions need no model.
+  if (fast(parse(text)) || directQuery(text)) return;
+  const cap = Number(env.PREVIEW_LLM_DAILY ?? "300");
+  const allowed = await guard.call({
+    op: "llm",
+    now: Date.now(),
+    cap: Number.isFinite(cap) && cap >= 0 ? cap : 300,
+  });
+  if (!allowed.ok) return;
+  // Skip a tier that just timed out or was unreachable, for a few minutes,
+  // so each message doesn't wait for it again.
+  const skip = new Set(allowed.skip ?? []);
+  const chain = {
+    AI: env.AI,
+    AG_API_KEY: skip.has("ag") ? undefined : env.AG_API_KEY,
+    AG_BASE_URL: env.AG_BASE_URL,
+    NEBIUS_API_KEY: skip.has("nebius") ? undefined : env.NEBIUS_API_KEY,
+  } as unknown as Env;
+  const trace: Attempt[] = [];
+  const { parsed, source } = await resolveIntent(text, chain, undefined, trace, budgetMs);
+  const unreachable = trace
+    .filter((a) => a.failure && /^(?:timeout|network_)/.test(a.failure))
+    .map((a) => (a.source === "nebius" || a.source === "workers" ? a.source : "ag"));
+  if (unreachable.length)
+    await guard.call({ op: "report", tiers: [...new Set(unreachable)], now: Date.now() }).catch(() => {});
+  if (source === "rules") return;
+  return preferRules(parse(text), parsed);
+}
+
+// A model sometimes keeps only part of a message ("out of milk and need
+// bread" -> milk). When the rules found every item the model did and more,
+// keep the rules' reading.
+export function preferRules(rules: Parsed, model: Parsed): Parsed {
+  const keys = (p: Parsed) => new Set(p.items.map((i) => i.key).filter(Boolean));
+  const r = keys(rules),
+    m = keys(model);
+  return m.size > 0 && r.size > m.size && [...m].every((k) => r.has(k)) ? rules : model;
+}
 
 const summaries = {
   start: ["Started a trial", "Sent shopping instructions"],
@@ -147,7 +212,12 @@ async function prepareReply(
       menu: pick.reply.menu,
     };
   }
-  const p = parse(text);
+  const rules = parse(text);
+  // Linq needs a reply within 15 s, so the model chain gets at most 7 s.
+  const p =
+    stop || start
+      ? rules
+      : ((await understandWithModels(text, env, guardOf(env), 7000).catch(() => undefined)) ?? rules);
   const { m } = await db.member(id, thread, p.lang, stop);
   if (stop) {
     await db.run("DELETE FROM shopping_choices WHERE handle=?", id);
@@ -308,7 +378,18 @@ export default {
       return withTrial(env, (db) => checklistData(db, body));
     }
     if (req.method === "GET" || req.method === "HEAD") {
-      if (pathname === "/") return sandboxPage(req, publishedLine, !!line);
+      if (pathname === "/")
+        return sandboxPage(
+          req,
+          publishedLine,
+          !!line,
+          usableSecret(env.PREVIEW_TOKEN_KEY) ? await issueToken(env.PREVIEW_TOKEN_KEY) : undefined,
+        );
+      // A fresh preview session, for a page left open past its token.
+      if (pathname === "/api/brain")
+        return usableSecret(env.PREVIEW_TOKEN_KEY) && env.PREVIEW_GUARD
+          ? json({ token: await issueToken(env.PREVIEW_TOKEN_KEY) })
+          : fail(503);
       if (pathname === contactPath || shortcutPath.test(pathname))
         return eventFile(req, line, env.ASSETS);
       if (pathname === "/api/health")
@@ -338,7 +419,15 @@ export default {
       return fail(404);
     }
     if (req.method !== "POST") return fail(405);
-    if (pathname === "/api/brain") return preview(req);
+    if (pathname === "/api/brain") {
+      const guard = guardOf(env);
+      return preview(req, {
+        secret: env.PREVIEW_TOKEN_KEY,
+        guard,
+        ip: req.headers.get("cf-connecting-ip") ?? "unknown",
+        understand: (text) => understandWithModels(text, env, guard, 8000),
+      });
+    }
     if (pathname !== "/webhook") return fail(404);
     if (!line) return fail(503);
     if (!req.headers.has("webhook-signature")) return fail(401);

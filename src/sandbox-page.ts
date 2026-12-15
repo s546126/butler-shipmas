@@ -4,7 +4,9 @@ import page from "./page.json";
 import copy from "./event-copy.json";
 import type { Lang } from "./locale";
 import { shortcutGuide, shortcutStyle } from "./sandbox-shortcuts";
-import { parse } from "./parser";
+import { parse, type Parsed } from "./parser";
+import { issueToken, readToken, usableSecret } from "./preview-token";
+import { LIMITS, type GuardClient, type Turn } from "./preview-guard";
 import { name as catalogName } from "./core";
 import { kitchen, trialCopy } from "../scripts/trial.mjs";
 
@@ -30,147 +32,248 @@ export async function limitedBody(req: Request, limit: number) {
   return data.buffer.slice(0, size);
 }
 
-// The preview uses no storage, credentials or external services. Replay a
-// short browser-supplied example sequence through the existing trial.
-export async function preview(req: Request) {
-  const result = (body: unknown, status = 200) =>
-    Response.json(body, { status, headers: { "cache-control": "no-store" } });
-  if (
-    !req.headers
-      .get("content-type")
-      ?.toLowerCase()
-      .startsWith("application/json")
-  )
-    return result({ ok: false }, 415);
-  const bytes = await limitedBody(req, 4096);
-  if (!bytes) return result({ ok: false }, 413);
-  const body = new TextDecoder().decode(bytes);
-  try {
-    const { message, text, history = [], lang } = JSON.parse(body);
-    const input = message ?? text;
-    if (
-      !Array.isArray(history) ||
-      history.length > 12 ||
-      ![...history, input].every(
-        (v) => typeof v === "string" && v.trim() && v.length <= 160,
-      )
-    )
-      return result({ ok: false }, 400);
-    const locale = valid(lang)
-      ? lang
-      : /\p{Script=Han}/u.test(input)
-        ? "zh"
-        : "en";
-    const s = copy[locale];
-    const t = trialCopy(locale),
-      state = { eggs: 0, tomatoes: 0, used: 0 },
-      list = new Set<string>();
-    if (!t.singlePurchases.length) t.singlePurchases = [[s.restock], []];
-    const app = kitchen(t, state, list);
-    // Anything the example engine doesn't recognise goes through the SMS
-    // parser, so a tester's own groceries work too. Eggs and tomatoes share
-    // the example engine's counts; other items live in this map.
-    const extra = new Map<string, { name: string; qty: number }>();
-    const known: Record<string, keyof typeof state> = { egg: "eggs", tomato: "tomatoes" };
-    // Use the catalog name, as SMS replies do, and drop request words such as
-    // "need" or "要买" that the parser leaves on unknown items.
-    const nameOf = (key: string, name: string) =>
-      ({ egg: t.names[0], tomato: t.names[1], milk: t.names[2] })[key] ??
-      catalogName(
-        key,
-        locale,
-        name
-          .replace(/^(?:(?:i|we)\s+)?(?:also\s+)?(?:need(?:\s+to\s+(?:buy|get))?|get|buy|grab|pick\s+up|want)\s+/i, "")
-          .replace(/^(?:还)?(?:要|得|需要)?买/, ""),
-      );
-    const have = (key: string) =>
-      known[key] ? state[known[key]] : (extra.get(key)?.qty ?? 0);
-    const set = (key: string, name: string, qty: number) => {
-      if (known[key]) state[known[key]] = qty;
-      else if (qty > 0) extra.set(key, { name, qty });
-      else extra.delete(key);
-    };
-    const fill = (key: "bought" | "bought_crossed" | "used" | "used_out_tail", items: string) =>
-      t[key].replace("{items}", items);
-    const inventory = () => {
-      const all = [app.stock(), ...[...extra.values()].map((i) => i.name + " × " + i.qty)]
-        .filter(Boolean)
-        .join(" · ");
-      return all ? t.inv_head + " " + all : t.inv_empty;
-    };
-    const shopping = () =>
-      list.size ? t.list_head + " " + [...list].join(" · ") : t.list_empty;
-    const general = (p: ReturnType<typeof parse>) => {
-      const items = p.items
-        .filter((i) => i.key)
-        .map((i) => ({ key: i.key, name: nameOf(i.key, i.name), qty: i.qty ?? 1 }));
-      if (p.intent === "inventory") return inventory();
-      if (p.intent === "shopping") return shopping();
-      if (!items.length || items.some((i) => !(i.qty >= 1 && i.qty <= 999))) return;
-      if (p.intent === "bought") {
-        for (const i of items) set(i.key, i.name, have(i.key) + i.qty);
-        const crossed = items.map((i) => i.name).filter((n) => list.delete(n));
-        return (
-          fill("bought", items.map((i) => i.name + " +" + i.qty).join(" · ")) +
-          (crossed.length ? "\n" + fill("bought_crossed", crossed.join(" · ")) : "")
-        );
-      }
-      if (p.intent === "used") {
-        if (items.some((i) => i.qty > have(i.key))) return inventory();
-        const empty: string[] = [];
-        for (const i of items) {
-          set(i.key, i.name, have(i.key) - i.qty);
-          if (!have(i.key)) empty.push(i.name);
-        }
-        empty.forEach((n) => list.add(n));
-        return (
-          fill("used", items.map((i) => i.name + " −" + i.qty).join(" · ")) +
-          (empty.length ? fill("used_out_tail", empty.join(" · ")) : "")
-        );
-      }
-      if (p.intent === "need") {
-        for (const i of items) list.add(i.name);
-        return shopping();
-      }
-      if (p.intent === "out") {
-        for (const i of items) {
-          set(i.key, i.name, 0);
-          list.add(i.name);
-        }
-        return shopping();
-      }
-    };
-    const reply = (message: string) => {
-      if (/^start$/i.test(message.trim()))
-        return [s.emptyEggs, t.examples.shopping].join(" → ");
-      if (locale === "ar")
-        message = message.replace(
-          /^استخدمت ([0-9]+) بيضة$/,
-          "استخدمت $1 بيضات",
-        );
-      const p = parse(message);
-      if (
-        message.trim() === s.emptyEggs ||
-        (p.intent === "out" && p.items.length === 1 && p.items[0].key === "egg")
-      ) {
-        state.eggs = 0;
-        list.add(t.names[0]);
-        return app.reply(t.examples.shopping);
-      }
-      const answer = app.reply(message);
-      if (answer !== t.hint)
-        return p.intent === "inventory" && extra.size ? inventory() : answer;
-      return general(p) ?? answer;
-    };
-    for (const previous of history) reply(previous);
-    const answer = reply(input);
-    return result({ simulated: true, reply: answer, understood: answer !== t.hint });
-  } catch {
-    return result({ ok: false }, 400);
-  }
+// The preview stores nothing about the visitor beyond a short, random
+// session. Each request needs a one-time signed token. Messages the rules
+// cannot read go through the same model chain as texts, within a daily
+// budget; replies never name a model or provider.
+export const MAX_PREVIEW_CHARS = 200;
+
+type Item = { key: string; name: string; qty: number | null };
+type Reading = { intent: string; items: Item[] };
+
+const reading = (p: Parsed): Reading => ({
+  intent: p.intent,
+  items: p.items
+    .filter((i) => i.key)
+    .slice(0, 8)
+    .map((i) => ({ key: i.key, name: String(i.name).slice(0, 60), qty: i.qty ?? null })),
+});
+const isReading = (v: unknown): v is Reading =>
+  !!v &&
+  typeof (v as Reading).intent === "string" &&
+  Array.isArray((v as Reading).items) &&
+  (v as Reading).items.every((i) => i && typeof i.key === "string" && typeof i.name === "string");
+
+export function pickLocale(lang: unknown, text = ""): Lang {
+  return valid(lang) ? lang : /\p{Script=Han}/u.test(text) ? "zh" : "en";
 }
 
-export function sandboxPage(req: Request, line?: string, connected = false) {
+// Replays a session's earlier turns, then answers the new message. A turn
+// with a stored model reading uses it instead of the rules.
+export function simulate(
+  locale: Lang,
+  turns: Turn[],
+  message: string,
+  override?: Reading,
+) {
+  const s = copy[locale];
+  const t = trialCopy(locale),
+    state = { eggs: 0, tomatoes: 0, used: 0 },
+    list = new Set<string>();
+  if (!t.singlePurchases.length) t.singlePurchases = [[s.restock], []];
+  const app = kitchen(t, state, list);
+  // Anything the example engine doesn't recognise goes through the SMS
+  // parser, so a tester's own groceries work too. Eggs and tomatoes share
+  // the example engine's counts; other items live in this map.
+  const extra = new Map<string, { name: string; qty: number }>();
+  const known: Record<string, keyof typeof state> = { egg: "eggs", tomato: "tomatoes" };
+  // Use the catalog name, as SMS replies do, and drop request words such as
+  // "need" or "要买" that the parser leaves on unknown items.
+  const nameOf = (key: string, name: string) =>
+    ({ egg: t.names[0], tomato: t.names[1], milk: t.names[2] })[key] ??
+    catalogName(
+      key,
+      locale,
+      name
+        .replace(/^(?:(?:i|we)\s+)?(?:also\s+)?(?:need(?:\s+to\s+(?:buy|get))?|get|buy|grab|pick\s+up|want)\s+/i, "")
+        .replace(/^(?:还)?(?:要|得|需要)?买/, ""),
+    );
+  const have = (key: string) =>
+    known[key] ? state[known[key]] : (extra.get(key)?.qty ?? 0);
+  const set = (key: string, name: string, qty: number) => {
+    if (known[key]) state[known[key]] = qty;
+    else if (qty > 0) extra.set(key, { name, qty });
+    else extra.delete(key);
+  };
+  const fill = (key: "bought" | "bought_crossed" | "used" | "used_out_tail", items: string) =>
+    t[key].replace("{items}", items);
+  const home = () =>
+    [app.stock(), ...[...extra.values()].map((i) => i.name + " × " + i.qty)]
+      .filter(Boolean)
+      .join(" · ");
+  const inventory = () => (home() ? t.inv_head + " " + home() : t.inv_empty);
+  const shopping = () =>
+    list.size ? t.list_head + " " + [...list].join(" · ") : t.list_empty;
+  const general = (p: Reading) => {
+    const items = p.items.map((i) => ({ key: i.key, name: nameOf(i.key, i.name), qty: i.qty ?? 1 }));
+    if (p.intent === "inventory") return inventory();
+    if (p.intent === "shopping") return shopping();
+    if (!items.length || items.some((i) => !(i.qty >= 1 && i.qty <= 999))) return;
+    if (p.intent === "bought" || p.intent === "have") {
+      for (const i of items) set(i.key, i.name, p.intent === "have" ? i.qty : have(i.key) + i.qty);
+      const crossed = items.map((i) => i.name).filter((n) => list.delete(n));
+      return (
+        fill("bought", items.map((i) => i.name + " +" + i.qty).join(" · ")) +
+        (crossed.length ? "\n" + fill("bought_crossed", crossed.join(" · ")) : "")
+      );
+    }
+    if (p.intent === "used") {
+      if (items.some((i) => i.qty > have(i.key))) return inventory();
+      const empty: string[] = [];
+      for (const i of items) {
+        set(i.key, i.name, have(i.key) - i.qty);
+        if (!have(i.key)) empty.push(i.name);
+      }
+      empty.forEach((n) => list.add(n));
+      return (
+        fill("used", items.map((i) => i.name + " −" + i.qty).join(" · ")) +
+        (empty.length ? fill("used_out_tail", empty.join(" · ")) : "")
+      );
+    }
+    if (p.intent === "need") {
+      for (const i of items) list.add(i.name);
+      return shopping();
+    }
+    if (p.intent === "unneed") {
+      for (const i of items) list.delete(i.name);
+      return shopping();
+    }
+    if (p.intent === "out") {
+      for (const i of items) {
+        set(i.key, i.name, 0);
+        list.add(i.name);
+      }
+      return shopping();
+    }
+  };
+  const reply = (message: string, model?: Reading) => {
+    if (/^start$/i.test(message.trim()))
+      return [s.emptyEggs, t.examples.shopping].join(" → ");
+    if (locale === "ar")
+      message = message.replace(/^استخدمت ([0-9]+) بيضة$/, "استخدمت $1 بيضات");
+    const p = parse(message);
+    if (
+      message.trim() === s.emptyEggs ||
+      (p.intent === "out" && p.items.length === 1 && p.items[0].key === "egg")
+    ) {
+      state.eggs = 0;
+      list.add(t.names[0]);
+      return app.reply(t.examples.shopping);
+    }
+    const answer = app.reply(message);
+    if (answer !== t.hint)
+      return p.intent === "inventory" && extra.size ? inventory() : answer;
+    return general(model ?? reading(p)) ?? answer;
+  };
+  for (const turn of turns) reply(turn.m, isReading(turn.p) ? turn.p : undefined);
+  // Example sentences belong to the example engine; anything else typed by
+  // a visitor is worth a model's reading.
+  const example =
+    /^start$/i.test(message.trim()) ||
+    message.trim() === s.emptyEggs ||
+    kitchen(t, { eggs: 0, tomatoes: 0, used: 0 }, new Set()).reply(message) !== t.hint;
+  const answer = reply(message, override);
+  return {
+    example,
+    reply: answer,
+    understood: answer !== t.hint,
+    home: home() ? t.inv_head + " " + home() : t.inv_empty,
+    list: shopping(),
+  };
+}
+
+export interface PreviewDeps {
+  secret?: string;
+  guard?: GuardClient;
+  ip: string;
+  // Reads a message with the model chain, or returns nothing when no model
+  // is configured, the daily budget is spent or every tier failed.
+  understand?: (text: string) => Promise<Parsed | undefined>;
+  now?: () => number;
+}
+
+export async function preview(req: Request, deps: PreviewDeps) {
+  const result = (body: unknown, status = 200) =>
+    Response.json(body, { status, headers: { "cache-control": "no-store" } });
+  const fail = (status: number, error: string) => result({ ok: false, error }, status);
+  if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
+    return fail(415, "content_type");
+  const bytes = await limitedBody(req, 2048);
+  if (!bytes) return fail(413, "too_large");
+  let body: { message?: unknown; token?: unknown; lang?: unknown; reset?: unknown };
+  try {
+    body = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return fail(400, "bad_json");
+  }
+  const { secret, guard } = deps;
+  if (!usableSecret(secret) || !guard) return fail(503, "unavailable");
+  const now = deps.now?.() ?? Date.now();
+  const claims = await readToken(secret, body?.token, now);
+  if (!claims) return fail(401, "token");
+  const reset = body.reset === true;
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!reset) {
+    if (!message) return fail(400, "empty");
+    if ([...message].length > MAX_PREVIEW_CHARS) return fail(413, "too_long");
+  }
+  const admitted = await guard.call({
+    op: "admit",
+    nonce: claims.nonce,
+    exp: claims.exp,
+    sid: claims.sid,
+    ip: deps.ip,
+    now,
+  });
+  if (!admitted.ok)
+    return fail(admitted.reason === "replay" ? 409 : admitted.reason === "rate" ? 429 : 503, admitted.reason);
+  const locale = pickLocale(body.lang, message);
+  if (reset) {
+    const token = await issueToken(secret, undefined, now);
+    const fresh = simulate(locale, [], "?");
+    return result({ ok: true, token, home: fresh.home, list: fresh.list });
+  }
+  const turns = (admitted.turns ?? []).slice(-LIMITS.maxTurns);
+  const token = await issueToken(secret, claims.sid, now);
+  if (turns.length >= LIMITS.maxTurns) {
+    // A session holds a dozen turns; ask the visitor to start over.
+    const full = simulate(locale, turns, "?");
+    return result({ simulated: true, reply: copy[locale].retry, understood: false, home: full.home, list: full.list, token });
+  }
+  let sim = simulate(locale, turns, message);
+  let model: Reading | undefined;
+  if (!sim.example && deps.understand) {
+    try {
+      const parsed = await deps.understand(message);
+      if (parsed) {
+        const candidate = simulate(locale, turns, message, reading(parsed));
+        if (candidate.understood) {
+          sim = candidate;
+          model = reading(parsed);
+        }
+      }
+    } catch {
+      // Fall back to the rules quietly. No provider detail leaves the Worker.
+    }
+  }
+  if (sim.understood)
+    await guard.call({ op: "save", sid: claims.sid, turns: [...turns, model ? { m: message, p: model } : { m: message }], now });
+  return result({
+    simulated: true,
+    reply: sim.reply,
+    understood: sim.understood,
+    home: sim.home,
+    list: sim.list,
+    token,
+  });
+}
+
+export function sandboxPage(
+  req: Request,
+  line?: string,
+  connected = false,
+  token?: string,
+) {
   const requested = new URL(req.url).searchParams.get("lang");
   const preferred = req.headers
     .get("accept-language")
@@ -196,13 +299,16 @@ p{margin:8px 0 14px}small,aside{display:block;color:#635e55;font-size:14px}butto
 #examples{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}#examples button{font-size:14px}
 input{width:0;flex:1;border-radius:14px;color:inherit}form button.cta{margin:0}
 #reply{white-space:pre-line;background:#f2f2f4;padding:12px 16px;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+#thread{list-style:none;padding:0;margin:12px 0 0}#thread li{white-space:pre-line;overflow-wrap:anywhere;font-size:14px;color:#555;margin:6px 0}#thread b{display:block;color:#222;font-weight:600}
+#state{display:grid;gap:4px;font-size:14px;background:#fff;border:1px solid #e3e3e8;border-radius:12px;padding:10px 14px;margin:0 0 12px;overflow-wrap:anywhere}
+button:disabled{opacity:.45;cursor:not-allowed}
 #turns p{border-top:1px solid #eee;padding-top:10px;margin:10px 0 0}#turns p:first-child{border:0}
 .line{display:flex;align-items:center;column-gap:14px;flex-wrap:wrap;margin:10px 0}.line strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}.line .cta{margin:6px 0;font-size:16px;white-space:nowrap}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #84b5e5;outline-offset:2px}
 ${shortcutStyle}
 ${checkStyle}
 </style>
-<main id="start" data-retry="${s.retry}" data-none="${s.none}" data-unavailable="${s.unavailable}">
+<main id="start" data-retry="${s.retry}" data-none="${s.none}" data-unavailable="${s.unavailable}" data-token="${token ?? ""}">
 <nav><span>Butler</span><details class="language"><summary aria-label="${page.language[locale]} · ${languages[locale]}">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>
 ${languages[locale]}</summary><div>${Object.entries(languages)
@@ -233,11 +339,13 @@ ${shortcutGuide(locale, msg.shopping, connected ? line : undefined)}
 <section><div class="row"><h2>${s.demo}</h2><button id="reset">${t.reset}</button></div>
 <small>${s.simulation}</small>
 <div id="examples">${[msg.buy, locale === "ar" ? "استخدمت 12 بيضة" : msg.use.replace("4", "12"), msg.shopping, s.restock, msg.inventory].map((x) => `<button>${x}</button>`).join("")}</div>
+<ol id="thread"></ol>
 <div id="reply" role="status">${s.demoHint}</div>
-<form class="row"><input aria-label="${t.hint}" maxlength="160" placeholder="${msg.buy}" required autocomplete="off"><button class="cta">${t.run}</button></form></section>
+<p id="state" aria-live="polite"><span id="home">${t.inv_empty}</span><span id="list">${t.list_empty}</span></p>
+<form class="row"><input aria-label="${t.hint}" maxlength="${MAX_PREVIEW_CHARS}" placeholder="${msg.buy}" required autocomplete="off"><button class="cta" disabled>${t.run}</button></form></section>
 <section><h2>${s.activity}</h2><small>${s.private}</small><div id="turns"></div></section>
 </main>
-<script src="/sandbox.js?v=6" defer></script></html>`;
+<script src="/sandbox.js?v=7" defer></script></html>`;
   return new Response(req.method === "HEAD" ? null : html, {
     headers: {
       "content-type": "text/html; charset=utf-8",

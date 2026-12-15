@@ -1,6 +1,7 @@
 import { it, expect, vi, afterEach } from "vitest";
 import worker from "../src/event";
 import redirect, { eventOrigin } from "../src/event-redirect";
+import { TEST_PREVIEW_KEY, fakeGuardNamespace, previewSay } from "./preview-helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 const old = {
@@ -11,13 +12,19 @@ const old = {
   HYPERDRIVE: { connectionString: "never-connect" },
   SANDBOX_MEMBER_KEY: "1".repeat(32),
   ASSETS: { fetch: async () => new Response("trial script") },
+  PREVIEW_TOKEN_KEY: TEST_PREVIEW_KEY,
+  PREVIEW_GUARD: fakeGuardNamespace(),
 };
+let caller = 0;
 const call = (path: string, body?: string, env = old) =>
   worker.fetch(
     new Request(eventOrigin + path, {
       method: body ? "POST" : "GET",
       body,
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113." + (++caller % 250),
+      },
     }),
     env as any,
   );
@@ -56,12 +63,7 @@ it("exposes only the event and does not accept inherited household credentials",
   ])
     expect((await call(path)).status).toBe(410);
   expect(
-    await (
-      await call(
-        "/api/brain",
-        JSON.stringify({ message: "Shopping list", history: ["Out of eggs"] }),
-      )
-    ).json(),
+    await previewSay((path, body) => call(path, body), ["Out of eggs", "Shopping list"], "en"),
   ).toMatchObject({ simulated: true, reply: expect.stringMatching(/eggs/) });
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -109,11 +111,8 @@ it("lets only the Merry Shipmas portal embed the home page", async () => {
   expect(csp).not.toContain("frame-ancestors 'none'");
 });
 
-const brain = async (message: string, history: string[] = [], lang = "zh") =>
-  (await call("/api/brain", JSON.stringify({ message, history, lang }))).json() as Promise<{
-    reply: string;
-    understood: boolean;
-  }>;
+const brain = (message: string, history: string[] = [], lang = "zh") =>
+  previewSay((path, body) => call(path, body), [...history, message], lang);
 
 it("understands a tester's own purchase in the web preview, not just the examples", async () => {
   vi.stubGlobal("fetch", vi.fn());

@@ -3,6 +3,8 @@ import { contactPath, shortcutPath } from "./event-files";
 import redirect, { eventOrigin, gone } from "./event-redirect";
 import sandbox, { type Settings } from "./sandbox";
 
+export { PreviewGuard } from "./preview-guard";
+
 type EventEnv = Omit<Settings, "LINQ_API_KEY" | "LINQ_WEBHOOK_SECRET"> & {
   SANDBOX_LINQ_API_KEY?: string;
   SANDBOX_LINQ_WEBHOOK_SECRET?: string;
@@ -53,6 +55,13 @@ export default {
       LINQ_WEBHOOK_SECRET: env.SANDBOX_LINQ_WEBHOOK_SECRET,
       HYPERDRIVE: env.HYPERDRIVE,
       MS_INGEST_KEY: env.MS_INGEST_KEY,
+      AI: env.AI,
+      AG_API_KEY: env.AG_API_KEY,
+      AG_BASE_URL: env.AG_BASE_URL,
+      NEBIUS_API_KEY: env.NEBIUS_API_KEY,
+      PREVIEW_TOKEN_KEY: env.PREVIEW_TOKEN_KEY,
+      PREVIEW_GUARD: env.PREVIEW_GUARD,
+      PREVIEW_LLM_DAILY: env.PREVIEW_LLM_DAILY,
     });
   },
 } satisfies ExportedHandler<EventEnv>;

@@ -3,8 +3,53 @@ const lang = document.documentElement.lang;
 const labels = select("main").dataset,
   output = select("#reply"),
   initial = output.textContent;
-const historyItems = [];
+const input = select("form input"),
+  run = select("form button"),
+  thread = select("#thread");
+let token = select("main").dataset.token || "";
 let pending = false;
+// The last three exchanges stay visible: two in the thread, the newest below.
+const recent = [];
+function remember(message, reply) {
+  recent.push([message, reply]);
+  while (recent.length > 3) recent.shift();
+  thread.replaceChildren(
+    ...recent.slice(0, -1).map(([m, r]) => {
+      const li = document.createElement("li");
+      const b = document.createElement("b");
+      b.textContent = m;
+      li.append(b, r);
+      return li;
+    }),
+  );
+}
+function showState(data) {
+  if (typeof data.home === "string") select("#home").textContent = data.home;
+  if (typeof data.list === "string") select("#list").textContent = data.list;
+}
+const sync = () => (run.disabled = pending || !input.value.trim());
+input.addEventListener("input", sync);
+// Tokens last five minutes. After a long pause, get a fresh one.
+async function refresh() {
+  const response = await fetch("/api/brain", { cache: "no-store" });
+  if (!response.ok) throw Error();
+  token = (await response.json()).token || "";
+}
+async function ask(body, retried = false) {
+  const response = await fetch("/api/brain", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...body, token, lang }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (data.token) token = data.token;
+  if (response.status === 401 && !retried) {
+    await refresh();
+    return ask(body, true);
+  }
+  if (!response.ok) throw Error();
+  return data;
+}
 async function send(message) {
   if (pending || !message.trim()) return;
   if (
@@ -14,30 +59,27 @@ async function send(message) {
   ) {
     const demo = select("#check");
     output.textContent = demo.querySelector("small").textContent;
-    select("form input").value = "";
+    input.value = "";
+    sync();
     demo.scrollIntoView({ block: "center" });
     demo.querySelector("input").focus({ preventScroll: true });
     return;
   }
   pending = true;
+  sync();
   try {
-    const response = await fetch("/api/brain", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message, history: historyItems, lang }),
-    });
-    if (!response.ok) throw Error();
-    const data = await response.json();
+    const data = await ask({ message });
     output.textContent = data.reply;
+    showState(data);
     // Keep what the tester typed when Butler didn't understand it, so they can edit it.
     if (data.understood === false) return;
-    select("form input").value = "";
-    historyItems.push(message);
-    if (historyItems.length === 13) output.textContent += "\n" + labels.retry;
+    input.value = "";
+    remember(message, data.reply);
   } catch {
     output.textContent = labels.retry;
   } finally {
     pending = false;
+    sync();
   }
 }
 select("#examples").onclick = (e) => {
@@ -45,13 +87,22 @@ select("#examples").onclick = (e) => {
 };
 select("form").onsubmit = (e) => {
   e.preventDefault();
-  send(select("form input").value);
+  send(input.value);
 };
-select("#reset").onclick = () => {
-  if (!pending) {
-    historyItems.length = 0;
+select("#reset").onclick = async () => {
+  if (pending) return;
+  pending = true;
+  try {
+    showState(await ask({ reset: true }));
+    recent.length = 0;
+    thread.replaceChildren();
     output.textContent = initial;
-    select("form input").value = "";
+    input.value = "";
+  } catch {
+    output.textContent = labels.retry;
+  } finally {
+    pending = false;
+    sync();
   }
 };
 async function showTurns() {

@@ -14,5 +14,14 @@
     "run_worker_first": true,
   },
   "observability": { "enabled": false },
-  "vars": { "SANDBOX_ENABLED": "false", "SANDBOX_LINE": "+14152946273" },
+  "vars": {
+    "SANDBOX_ENABLED": "false",
+    "SANDBOX_LINE": "+14152946273",
+    "PREVIEW_LLM_DAILY": "300",
+  },
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "PREVIEW_GUARD", "class_name": "PreviewGuard" }],
+  },
+  "migrations": [{ "tag": "preview-guard-v1", "new_sqlite_classes": ["PreviewGuard"] }],
 }

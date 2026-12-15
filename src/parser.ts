@@ -274,7 +274,7 @@ const commands = new Set([
   "menu_week",
   "plan_shop",
 ]);
-function fast(p: Parsed) {
+export function fast(p: Parsed) {
   if (directQuery(p.text) === "shopping") return false;
   if (
     directQuery(p.text) ||
@@ -417,11 +417,13 @@ export async function resolveIntent(
   env: Env,
   only?: Tier,
   trace?: Attempt[],
+  // Total time for all model tiers. Linq needs a reply within 15 s.
+  budgetMs = 17000,
 ) {
   const p = parse(text);
   if (only === "rules" || (!only && fast(p)))
     return { parsed: p, source: "rules" };
-  const deadline = Date.now() + 17000;
+  const deadline = Date.now() + budgetMs;
   const providers: [Tier, (ms: number) => Promise<Prediction>][] = [];
   const { NEBIUS_API_KEY, AG_API_KEY, AG_BASE_URL, AI } = env;
   if (NEBIUS_API_KEY)
