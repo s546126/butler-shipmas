@@ -304,28 +304,27 @@ export async function preview(req: Request, deps: PreviewDeps) {
 }
 
 // How to set up the "Arrive" broadcast, shown on the page and linked from
-// the arrival-key text. Chinese and English; other languages use English.
+// the arrival-link page. Chinese and English; other languages use English.
 function arriveGuide(locale: Lang, line?: string) {
   const zh = locale === "zh";
   const steps = zh
     ? [
-        "给 Butler 发「到店口令 你的称呼」（例如「到店口令 妈妈」），会收到一串只属于你的口令。",
-        "iPhone 打开「快捷指令」→「自动化」→「+」→「到达」，选你常去的超市，并选「立即运行」。",
-        "添加操作「获取 URL 的内容」：URL 填 " + eventOriginUrl + "/api/arrive，方法 POST，请求体选 JSON，加两个文本字段：token = 你的口令，store = 店名（例如 Costco）。",
+        "给 Butler 发「到店口令 你的称呼」（例如「到店口令 妈妈」），会收到一条只属于你的短链接。",
+        "点开链接，页面已认出是你：复制里面的到店网址，点「添加快捷指令」并粘贴，或者自己加一个「获取 URL 内容」（方法 POST）。",
+        "「快捷指令」→「自动化」→「到达」，选你常去的店，选「立即运行」，运行「Butler 到店通知」。页面上的「测试到店」不发短信，只显示会通知谁。",
         "到店时 Butler 会给家里其他人发短信；30 分钟内他们回复的东西会加进清单，并把标明谁加的最新清单发给你。",
       ]
     : [
-        "Text Butler \u201carrive key\u201d plus your name (e.g. \u201carrive key Mom\u201d) to get a key that is yours alone.",
-        "On iPhone open Shortcuts \u2192 Automation \u2192 + \u2192 Arrive, pick your usual store and choose Run Immediately.",
-        "Add the action \u201cGet Contents of URL\u201d: URL " + eventOriginUrl + "/api/arrive, method POST, request body JSON with two text fields: token = your key, store = the store name (e.g. Costco).",
+        "Text Butler \u201carrive key\u201d plus your name (e.g. \u201carrive key Mom\u201d). You get a short link that is yours alone.",
+        "Open it; the page already knows you. Copy the arrival URL, tap Add the Shortcut and paste it, or add one Get Contents of URL action (method POST) yourself.",
+        "In Shortcuts \u2192 Automation \u2192 Arrive, pick your usual store, choose Run Immediately and run \u201cButler Arrival\u201d. Test arrival on the page texts no one; it shows who would be told.",
         "When you arrive, Butler texts the rest of the family. For 30 minutes, anything they reply goes on the list and you get the updated list showing who added what.",
       ];
   const note = zh
-    ? "Linq 试用号码只能给先发过消息的号码发短信：家人要先给 Butler 发一次 START（或任意一条消息）才能收到广播。只收店名，不收定位。发「撤销到店口令」可作废口令，回 STOP 不再接收。"
-    : "The Linq trial number can only text people who have messaged it first: each family member must text Butler START (or anything) once to get broadcasts. Only the store name is sent, never your location. Text \u201crevoke arrive key\u201d to cancel a key; reply STOP to stop receiving.";
+    ? "Linq 试用号码只能给先发过消息的号码发短信：家人要先给 Butler 发一次 START（或任意一条消息）才能收到广播。只收店名，不收定位。链接就是凭证，别转发；发「撤销到店口令」立即作废，回 STOP 不再接收。"
+    : "The Linq trial number can only text people who have messaged it first: each family member must text Butler START (or anything) once to get broadcasts. Only the store name is sent, never your location. The link is your credential, so don't share it; text \u201crevoke arrive key\u201d to cancel it at once. Reply STOP to stop receiving.";
   return `<section id="arrive"><h2>${zh ? "到店广播" : "Arrival broadcast"}</h2><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol><small>${note}</small>${line ? "" : `<small>${zh ? "短信暂未接通，可先用上面的「模拟到店」。" : "Texting isn't connected yet; try Simulate arriving above."}</small>`}</section>`;
 }
-const eventOriginUrl = "https://butler.vvtao.app";
 
 export function sandboxPage(
   req: Request,

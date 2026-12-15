@@ -20,21 +20,26 @@ import { sandboxPage, preview, limitedBody } from "./sandbox-page";
 import { fast, parse, resolveIntent, type Attempt, type Parsed } from "./parser";
 import { directQuery } from "./understand";
 import { issueToken, usableSecret } from "./preview-token";
-import { durableGuard, type GuardClient } from "./preview-guard";
+import { durableGuard, type GuardClient, type Person } from "./preview-guard";
 import {
   arriveCommand,
   cleanStore,
   copy as arriveCopy,
   displayName,
-  issueArriveToken,
+  LINK_CODE,
+  linkHash,
+  newLinkCode,
   openChat,
+  openLink,
   readArriveToken,
   sealChat,
+  sealLink,
   summarise,
   type ListRow,
 } from "./arrive-broadcast";
 import type { Lang } from "./locale";
 import { eventOrigin } from "./event-redirect";
+import { arrivalPage, pageLang, privateHeaders } from "./arrive-page";
 
 export type Settings = Pick<
   Env,
@@ -169,7 +174,7 @@ class TrialStore extends Store {
   }
 }
 
-async function pseudonym(secret: string, sender: string) {
+export async function pseudonym(secret: string, sender: string) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
@@ -263,20 +268,13 @@ async function prepareReply(
         ? rules
         : ((await understandWithModels(text, env, guard, 7000).catch(() => undefined)) ?? rules);
   if (command && guard) {
-    const person = await guard.call({
-      op: "person-set",
-      handle: id,
-      name: command.kind === "issue" ? command.name : undefined,
-      bump: command.kind === "revoke",
-    });
-    const ver = (person.ok && person.people?.[id]?.ver) || 0;
     return {
       member: { ...m, chat_id: chat },
       action: "arrive_key" as Action,
       answer:
         command.kind === "revoke"
-          ? arriveCopy.revoked(lang)
-          : arriveCopy.token(lang, await issueArriveToken(env.SANDBOX_MEMBER_KEY!, id, ver), eventOrigin),
+          ? (await guard.call({ op: "person-set", handle: id, bump: true }), arriveCopy.revoked(lang))
+          : arriveCopy.link(lang, await arrivalLink(guard, env.SANDBOX_MEMBER_KEY!, id, command.name)),
       menu: undefined,
     };
   }
@@ -418,6 +416,21 @@ async function rememberChat(guard: GuardClient, env: Settings, handle: string, c
     .catch(() => {});
 }
 
+// The member's arrival link. Asking again sends the same link; a revoked
+// member gets a new one. The code is never stored or logged in the clear.
+async function arrivalLink(guard: GuardClient, secret: string, handle: string, name?: string) {
+  const me = await guard.call({ op: "person", handles: [handle] });
+  const person = me.ok ? me.people?.[handle] : undefined;
+  let code = person?.link ? await openLink(secret, person.code) : undefined;
+  if (code && (await linkHash(secret, code)) === person!.link) {
+    if (name) await guard.call({ op: "person-set", handle, name });
+  } else {
+    code = newLinkCode();
+    await guard.call({ op: "link-set", handle, hash: await linkHash(secret, code), sealed: await sealLink(secret, code), name });
+  }
+  return eventOrigin + "/a/" + code;
+}
+
 const listRows = (db: TrialStore, household: number) =>
   db.rows<ListRow>(
     "SELECT key,name,added_by,added_at FROM shopping WHERE household_id=? ORDER BY added_at,rowid",
@@ -475,49 +488,146 @@ async function arrive(req: Request, env: Settings, line: string | undefined) {
   const me = await guard.call({ op: "person", handles: [claims.h] });
   if (!me.ok || (me.people?.[claims.h]?.ver ?? 0) !== claims.v) return fail(401);
   return withTrial(env, async (db) => {
-    const shopper = await db
-      .stmt("SELECT handle,household_id,lang,opted_out FROM members WHERE handle=?", claims.h)
-      .first<{ handle: string; household_id: number; lang: Lang; opted_out: number }>();
-    if (!shopper) return fail(401);
-    if (shopper.opted_out) return fail(403);
-    const others = await db.rows<{ handle: string; lang: Lang }>(
-      "SELECT handle,lang FROM members WHERE household_id=? AND handle<>? AND opted_out=0",
-      shopper.household_id,
-      shopper.handle,
+    const r = await broadcastArrival(db, env, guard, claims.h, me.people?.[claims.h], store, false);
+    return "status" in r ? json(r.body, r.status) : json({ ok: true, notified: r.notified, waiting: r.waiting });
+  });
+}
+
+interface Household {
+  shopper: { handle: string; household_id: number; lang: Lang; opted_out: number };
+  others: { handle: string; lang: Lang }[];
+  people: Record<string, Person>;
+  reachable: { handle: string; lang: Lang; chat: string }[];
+}
+
+async function household(db: TrialStore, env: Settings, guard: GuardClient, handle: string): Promise<Household | undefined> {
+  const shopper = await db
+    .stmt("SELECT handle,household_id,lang,opted_out FROM members WHERE handle=?", handle)
+    .first<Household["shopper"]>();
+  if (!shopper) return;
+  const others = await db.rows<{ handle: string; lang: Lang }>(
+    "SELECT handle,lang FROM members WHERE household_id=? AND handle<>? AND opted_out=0",
+    shopper.household_id,
+    shopper.handle,
+  );
+  const found = await guard.call({ op: "person", handles: others.map((o) => o.handle) });
+  const people = (found.ok && found.people) || {};
+  const reachable: Household["reachable"] = [];
+  for (const o of others) {
+    const chat = await openChat(env.SANDBOX_MEMBER_KEY!, people[o.handle]?.chat);
+    if (chat) reachable.push({ ...o, chat });
+  }
+  return { shopper, others, people, reachable };
+}
+
+// Text the rest of the household that `handle` reached `store`. With `test`
+// set, report who would be told without texting anyone or spending budget.
+async function broadcastArrival(
+  db: TrialStore,
+  env: Settings,
+  guard: GuardClient,
+  handle: string,
+  me: Person | undefined,
+  store: string,
+  test: boolean,
+): Promise<{ ok: true; notified: number; waiting: number; names: string[]; test?: true } | { status: number; body: unknown }> {
+  const h = await household(db, env, guard, handle);
+  if (!h) return { status: 401, body: { ok: false } };
+  if (h.shopper.opted_out) return { status: 403, body: { ok: false, error: "stopped" } };
+  const { shopper, others, reachable, people } = h;
+  const l0 = shopper.lang ?? "en";
+  const names = reachable.map((r) => displayName(people[r.handle], l0));
+  const waiting = others.length - reachable.length;
+  if (test) return { ok: true, test: true, notified: 0, waiting, names };
+  const now = Date.now();
+  const booked = await guard.call({
+    op: "arrive",
+    household: String(shopper.household_id),
+    by: shopper.handle,
+    name: displayName(me, l0),
+    store,
+    now,
+    cost: reachable.length,
+    cap: dailyCap(env),
+  });
+  if (!booked.ok)
+    return { status: booked.reason === "recent" ? 429 : 503, body: { ok: false, error: booked.reason } };
+  const rows = await listRows(db, shopper.household_id);
+  let notified = 0;
+  for (const r of reachable) {
+    const l = r.lang ?? "en";
+    const status = await deliver(
+      db,
+      { handle: r.handle, chat_id: r.chat, household_id: shopper.household_id, lang: l, opted_out: 0, code: "" },
+      arriveCopy.broadcast(l, displayName(me, l), store, summarise(l, rows, {})),
+      "arrive",
     );
-    const people = await guard.call({ op: "person", handles: others.map((o) => o.handle) });
-    const reachable: { handle: string; lang: Lang; chat: string }[] = [];
-    for (const o of others) {
-      const chat = await openChat(env.SANDBOX_MEMBER_KEY!, people.ok ? people.people?.[o.handle]?.chat : undefined);
-      if (chat) reachable.push({ ...o, chat });
-    }
-    const who = displayName(me.people?.[claims.h], shopper.lang ?? "en");
-    const now = Date.now();
-    const booked = await guard.call({
-      op: "arrive",
-      household: String(shopper.household_id),
-      by: shopper.handle,
-      name: who,
-      store,
-      now,
-      cost: reachable.length,
-      cap: dailyCap(env),
+    if (status === "sent" || status === "mock") notified++;
+  }
+  return { ok: true, notified, waiting, names };
+}
+
+// /a/<code>: the member's own setup page. /a/<code>/arrive is what the
+// Shortcut calls; /a/<code>/test reports who would be told without texting.
+async function arrivalRoute(req: Request, env: Settings, line: string | undefined) {
+  const url = new URL(req.url);
+  const m = url.pathname.match(/^\/a\/([^/]+)(?:\/(arrive|test))?\/?$/);
+  const lang = pageLang(req);
+  const plain = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...privateHeaders, "content-type": "application/json; charset=utf-8" },
     });
-    if (!booked.ok) return json({ ok: false, error: booked.reason }, booked.reason === "recent" ? 429 : 503);
-    const rows = await listRows(db, shopper.household_id);
-    let notified = 0;
-    for (const r of reachable) {
-      const l = r.lang ?? "en";
-      const name = displayName(me.people?.[claims.h], l);
-      const status = await deliver(
-        db,
-        { handle: r.handle, chat_id: r.chat, household_id: shopper.household_id, lang: l, opted_out: 0, code: "" },
-        arriveCopy.broadcast(l, name, store, summarise(l, rows, {})),
-        "arrive",
+  const guard = guardOf(env);
+  if (!m || !LINK_CODE.test(m[1])) return plain(404, { ok: false });
+  if (!line || !guard || !env.SANDBOX_MEMBER_KEY) return plain(503, { ok: false });
+  const action = m[2];
+  if (!action && !["GET", "HEAD"].includes(req.method)) return plain(405, { ok: false });
+  if (action && req.method !== "POST")
+    return plain(405, { ok: false, message: arriveCopy.postOnly(lang) });
+  const found = await guard.call({
+    op: "link",
+    hash: await linkHash(env.SANDBOX_MEMBER_KEY, m[1]),
+    ip: req.headers.get("cf-connecting-ip") ?? "unknown",
+    now: Date.now(),
+  });
+  if (!found.ok) {
+    const status = found.reason === "rate" ? 429 : 404;
+    if (!action) return arrivalPage(lang, undefined, status, req.method === "HEAD");
+    return plain(status, { ok: false, message: arriveCopy.badLink(lang) });
+  }
+  const handle = found.handle!;
+  const me = found.people?.[handle];
+  return withTrial(env, async (db) => {
+    if (!action) {
+      const h = await household(db, env, guard, handle);
+      if (!h) return plain(404, { ok: false });
+      return arrivalPage(
+        lang,
+        {
+          name: me?.name,
+          others: h.others.length,
+          reachable: h.reachable.map((r) => displayName(h.people[r.handle], lang)),
+          link: eventOrigin + "/a/" + m[1],
+        },
+        200,
+        req.method === "HEAD",
       );
-      if (status === "sent" || status === "mock") notified++;
     }
-    return json({ ok: true, notified, waiting: others.length - reachable.length });
+    let store = cleanStore(url.searchParams.get("store") ?? undefined);
+    const bytes = await limitedBody(req, 1024);
+    if (!bytes) return plain(413, { ok: false });
+    if (bytes.byteLength) {
+      try {
+        const body = JSON.parse(new TextDecoder().decode(bytes));
+        store = cleanStore(body?.store) ?? store;
+      } catch {
+        // Shortcuts may send an empty form; the store name is optional.
+      }
+    }
+    const r = await broadcastArrival(db, env, guard, handle, me, store ?? arriveCopy.defaultStore(lang), action === "test");
+    if ("status" in r) return plain(r.status, { ...(r.body as object), message: arriveCopy.arriveFailed(lang, (r.body as { error?: string }).error) });
+    return plain(200, { ...r, message: arriveCopy.arriveResult(lang, r) });
   });
 }
 
@@ -558,6 +668,7 @@ export default {
       }
       return withTrial(env, (db) => checklistData(db, body));
     }
+    if (pathname.startsWith("/a/")) return arrivalRoute(req, env, line);
     if (req.method === "GET" || req.method === "HEAD") {
       if (pathname === "/")
         return sandboxPage(

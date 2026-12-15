@@ -41,7 +41,8 @@ export default {
         "/checklist",
         contactPath,
       ].includes(url.pathname) &&
-      !shortcutPath.test(url.pathname)
+      !shortcutPath.test(url.pathname) &&
+      !/^\/a\/[0-9A-Za-z]{10,16}(?:\/(?:arrive|test))?\/?$/.test(url.pathname)
     ) {
       return redirect.fetch(request);
     }

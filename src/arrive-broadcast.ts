@@ -36,10 +36,10 @@ async function hmacKey(secret: string) {
     ["sign", "verify"],
   );
 }
-async function aesKey(secret: string) {
+async function aesKey(secret: string, label = "butler-chat-seal-v1") {
   return crypto.subtle.importKey(
     "raw",
-    await derived(secret, "butler-chat-seal-v1"),
+    await derived(secret, label),
     { name: "AES-GCM" },
     false,
     ["encrypt", "decrypt"],
@@ -71,18 +71,20 @@ export async function readArriveToken(secret: string, token: unknown) {
 
 // ---- Linq chat ids, sealed at rest. ----
 
-export async function sealChat(secret: string, chat: string) {
+export async function sealChat(secret: string, chat: string, label?: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(secret), enc.encode(chat)));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(secret, label), enc.encode(chat)),
+  );
   return b64url(iv) + "." + b64url(ct);
 }
-export async function openChat(secret: string, sealed?: string) {
+export async function openChat(secret: string, sealed?: string, label?: string) {
   if (!sealed) return;
   try {
     const [iv, ct] = sealed.split(".");
     const plain = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: unb64url(iv) },
-      await aesKey(secret),
+      await aesKey(secret, label),
       unb64url(ct),
     );
     return new TextDecoder().decode(plain);
@@ -90,6 +92,37 @@ export async function openChat(secret: string, sealed?: string) {
     return;
   }
 }
+
+// ---- Arrival links: https://butler.vvtao.app/a/<code> ----
+// The code is a random credential (12 base62 characters, about 71 bits), not
+// a sequence. The guard stores only its keyed hash, mapped to the member, and
+// the code itself sealed so the same link can be sent again on request.
+
+const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+export const LINK_CODE = /^[0-9A-Za-z]{10,16}$/;
+const LINK_SEAL = "butler-arrive-link-seal-v1";
+
+export function newLinkCode(length = 12) {
+  let out = "";
+  while (out.length < length)
+    for (const b of crypto.getRandomValues(new Uint8Array(length * 2)))
+      if (b < 248 && out.length < length) out += B62[b % 62];
+  return out;
+}
+
+export async function linkHash(secret: string, code: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    await derived(secret, "butler-arrive-link-v1"),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(code)));
+  return b64url(mac.slice(0, 18));
+}
+export const sealLink = (secret: string, code: string) => sealChat(secret, code, LINK_SEAL);
+export const openLink = (secret: string, sealed?: string) => openChat(secret, sealed, LINK_SEAL);
 
 // ---- Copy ----
 
@@ -105,11 +138,38 @@ export const copy = {
   list: (l: string, items: string) =>
     items ? (zh(l) ? "🛒 要买：" + items : "🛒 To buy: " + items) : zh(l) ? "🛒 清单是空的。" : "🛒 The list is empty.",
   by: (l: string, item: string, who: string) => (zh(l) ? `${item}（${who}加的）` : `${item} (from ${who})`),
-  token: (l: string, token: string, origin: string) =>
+  link: (l: string, url: string) =>
+    zh(l) ? `你的到店链接：${url} 点开照着设置` : `Your arrival link: ${url} Open it and follow the steps.`,
+  defaultStore: (l: string) => (zh(l) ? "超市" : "the store"),
+  postOnly: (l: string) =>
+    zh(l) ? "快捷指令里把「获取 URL 内容」的方法改成 POST。" : "Set the method of Get Contents of URL to POST.",
+  badLink: (l: string) =>
     zh(l)
-      ? `你的到店口令：\n${token}\n在 iPhone 快捷指令「到达」自动化里用它，设置方法：${origin}/?lang=zh#arrive\n只有给 Butler 发过消息的家人能收到广播。发「撤销到店口令」可作废。`
-      : `Your arrival key:\n${token}\nUse it in an iPhone Shortcuts "Arrive" automation. Setup: ${origin}/?lang=en#arrive\nOnly family members who have texted Butler can get the broadcast. Text "revoke arrive key" to cancel it.`,
-  revoked: (l: string) => (zh(l) ? "到店口令已作废。需要时再发「到店口令」。" : "Arrival key revoked. Text \"arrive key\" for a new one."),
+      ? "这个到店链接无效或已作废。给 Butler 发「到店口令」获取新链接。"
+      : "This arrival link is invalid or revoked. Text Butler \"arrive key\" for a new one.",
+  arriveFailed: (l: string, reason?: string) =>
+    reason === "recent"
+      ? zh(l) ? "15 分钟内已经通知过家人了。" : "The family was told in the last 15 minutes."
+      : reason === "stopped"
+        ? zh(l) ? "你已退订（STOP）。给 Butler 发任意消息即可恢复。" : "You opted out with STOP. Text Butler anything to resume."
+        : zh(l) ? "现在发不出去，请稍后再试。" : "Couldn't send right now. Try again later.",
+  arriveResult: (l: string, r: { notified: number; waiting: number; names: string[]; test?: true }) => {
+    const who = r.names.join(zh(l) ? "、" : ", ");
+    const wait = r.waiting
+      ? zh(l)
+        ? `另有 ${r.waiting} 位家人还没给 Butler 发过消息，收不到。`
+        : ` ${r.waiting} more family member(s) haven't texted Butler yet and can't get it.`
+      : "";
+    if (r.test)
+      return r.names.length
+        ? (zh(l) ? `测试通过，没有发短信。到店时会通知：${who}。` : `Test OK, nothing was sent. On arrival Butler will text: ${who}.`) + wait
+        : (zh(l) ? "测试通过，但还没有家人能收到。" : "Test OK, but no family member can receive it yet.") + wait;
+    return (r.notified
+      ? zh(l) ? `已通知 ${r.notified} 位家人。` : `Told ${r.notified} family member(s).`
+      : zh(l) ? "没有家人能收到。" : "No family member could be told.") + wait;
+  },
+  revoked: (l: string) =>
+    zh(l) ? "到店链接已作废。需要时再发「到店口令」换新的。" : "Arrival link revoked. Text \"arrive key\" for a new one.",
 };
 
 // "到店口令 妈妈" / "arrive key Mom" issues a key (and sets the display name);

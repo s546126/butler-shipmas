@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { randomUUID } from "node:crypto";
 
 function action(name, parameters) {
   return {
@@ -52,6 +53,70 @@ export function tripShortcut(lang, arrive) {
   };
 }
 
+// The arrival alert: POST to the member's own link, then show Butler's reply.
+// The template holds a placeholder; the member pastes their link on import.
+export function arrivalShortcut(lang) {
+  if (lang !== "zh" && lang !== "en") throw Error("Unknown language");
+  const zh = lang === "zh";
+  const ids = ["url", "post", "message"].map(() => randomUUID().toUpperCase());
+  const ref = (i, OutputName) => ({ Type: "ActionOutput", OutputUUID: ids[i], OutputName });
+  const text = (attachment) => ({
+    WFSerializationType: "WFTextTokenString",
+    Value: { string: "\uFFFC", attachmentsByRange: { "{0, 1}": attachment } },
+  });
+  return {
+    WFWorkflowName: zh ? "Butler 到店通知" : "Butler Arrival",
+    WFWorkflowIcon: { WFWorkflowIconStartColor: 463140863, WFWorkflowIconGlyphNumber: 61440 },
+    WFWorkflowTypes: [],
+    WFWorkflowInputContentItemClasses: [],
+    WFWorkflowImportQuestions: [
+      {
+        ActionIndex: 0,
+        Category: "Parameter",
+        ParameterKey: "WFURLActionURL",
+        DefaultValue: "https://butler.vvtao.app/a/",
+        Text: zh
+          ? "粘贴你的到店网址（到店链接页面上复制的那一条）"
+          : "Paste your arrival URL (the one copied from your arrival link page)",
+      },
+    ],
+    WFWorkflowActions: [
+      action("url", { UUID: ids[0], WFURLActionURL: "https://butler.vvtao.app/a/" }),
+      action("downloadurl", {
+        UUID: ids[1],
+        WFURL: text(ref(0, "URL")),
+        WFHTTPMethod: "POST",
+        ShowHeaders: false,
+      }),
+      action("getvalueforkey", {
+        UUID: ids[2],
+        WFInput: { WFSerializationType: "WFTextTokenAttachment", Value: ref(1, "Contents of URL") },
+        WFDictionaryKey: "message",
+        WFGetDictionaryValueType: "Value",
+      }),
+      action("notification", {
+        WFNotificationActionTitle: "Butler",
+        WFNotificationActionBody: text(ref(2, "Dictionary Value")),
+      }),
+    ],
+  };
+}
+
+const sign = (workflow, file) => {
+  const dir = mkdtempSync(join(tmpdir(), "butler-public-"));
+  const input = join(dir, file);
+  const output = join(dir, "signed-" + file);
+  execFileSync("/usr/bin/plutil", ["-convert", "binary1", "-o", input, "-"], {
+    input: JSON.stringify(workflow),
+  });
+  execFileSync("/usr/bin/shortcuts", ["sign", "--mode", "anyone", "--input", input, "--output", output], {
+    timeout: 60000,
+  });
+  const data = readFileSync(output);
+  if (data.toString("ascii", 0, 4) !== "AEA1") throw Error("Expected signed Apple archive");
+  return data;
+};
+
 if (
   process.argv[1] &&
   pathToFileURL(process.argv[1]).href === import.meta.url
@@ -59,6 +124,14 @@ if (
   if (process.platform !== "darwin" || process.argv[2] !== "--sign")
     throw Error("To sign public templates on macOS, pass --sign");
   const dir = mkdtempSync(join(tmpdir(), "butler-public-"));
+  for (const lang of ["en", "zh"]) {
+    const file = "Butler-Arrival-" + lang + ".shortcut";
+    const dest = new URL("../sandbox-assets/" + file, import.meta.url);
+    if (existsSync(dest) && !process.argv.includes("--replace")) continue;
+    const data = sign(arrivalShortcut(lang), file);
+    writeFileSync(dest, data);
+    console.log(file, data.length, "bytes");
+  }
   for (const lang of Object.keys(copy)) {
     for (const arrive of [true, false]) {
       const file =

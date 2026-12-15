@@ -9,6 +9,8 @@ import { it, expect, vi, afterEach } from "vitest";
 import { createHmac, randomBytes } from "node:crypto";
 import { fixture } from "./setup";
 import worker from "../src/event";
+import { pseudonym } from "../src/sandbox";
+import { issueArriveToken } from "../src/arrive-broadcast";
 import { eventOrigin } from "../src/event-redirect";
 import { Postgres } from "../src/postgres";
 
@@ -535,79 +537,141 @@ it("checks store scope again when an item moves and rejects expired sync", async
   expect((await sync([id])).status).toBe(410);
 });
 
+const linkOf = (reply?: string) => reply?.match(/https:\/\/butler\.vvtao\.app\/a\/([0-9A-Za-z]{10,16})/)?.[1];
+const hit = (env: any, path: string, method = "GET", body?: string, headers: Record<string, string> = {}) =>
+  worker.fetch(new Request(eventOrigin + path, { method, body, headers }), env);
+
 it("broadcasts an arrival to family who have texted Butler and collects their replies for 30 minutes", async () => {
-  const { say, request, outbox, env } = setup();
+  const { say, outbox, env } = setup();
   const third = "+12025550103";
-  const arrive = (body: object) =>
-    request("/api/arrive", JSON.stringify(body), { "content-type": "application/json" });
+  const arrive = (code: string, body?: object, query = "") =>
+    hit(env, "/a/" + code + "/arrive" + query, "POST", body && JSON.stringify(body), body ? { "content-type": "application/json" } : {});
   await say("START");
   const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
   expect(await say("join " + code, guest)).toMatch(/Joined/);
   expect(await say("join " + code, third)).toMatch(/Joined/);
   await say("STOP", third);
-  // Keys are issued by text and carry the display name.
-  const key = (await say("arrive key Mom")).match(/a1\.[\w-]+\.[\w-]+/)?.[0];
-  expect(key).toBeTruthy();
-  await say("arrive key Dad", guest);
+  // One short line with a short link that carries the display name.
+  const reply = await say("arrive key Mom");
+  expect(reply).toMatch(/^Your arrival link: https:\/\/butler\.vvtao\.app\/a\/[0-9A-Za-z]{12} Open it/);
+  expect(reply).not.toContain("a1.");
+  expect(reply.split("\n")).toHaveLength(1);
+  const link = linkOf(reply)!;
+  // Asking again sends the same link.
+  expect(linkOf(await say("arrive key Mom"))).toBe(link);
+  expect(linkOf(await say("到店口令 爸爸", guest))).not.toBe(link);
   await say("out of eggs", guest);
   // Bad requests are refused before anything is sent.
-  expect((await arrive({ token: "a1.x.y", store: "Costco" })).status).toBe(401);
-  expect((await arrive({ token: key, store: "" })).status).toBe(400);
-  expect((await arrive({ token: key, store: "x".repeat(41) })).status).toBe(400);
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:00:05Z"));
+  expect((await arrive("A".repeat(12))).status).toBe(404);
+  expect((await hit(env, "/a/" + link + "/arrive")).status).toBe(405);
+  expect((await arrive(link, { store: "x".repeat(41) }, "?store=" + "y".repeat(41))).status).toBe(200);
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:20:00Z"));
+  // The test button texts no one.
   const before = outbox.length;
-  const res = await arrive({ token: key, store: "Costco", lat: 37.4, lng: -122.1 });
+  const test = await hit(env, "/a/" + link + "/test", "POST");
+  expect(await test.json()).toMatchObject({ ok: true, test: true, notified: 0, names: ["爸爸"] });
+  expect(outbox.length).toBe(before);
+  const res = await arrive(link, { store: "Costco", lat: 37.4, lng: -122.1 });
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true, notified: 1, waiting: 0 });
+  expect(await res.json()).toMatchObject({ ok: true, notified: 1, waiting: 0, names: ["爸爸"] });
   const broadcast = outbox.slice(before);
   expect(broadcast).toHaveLength(1);
   expect(broadcast[0].chat).toBe("trialchat-" + guest);
-  expect(broadcast[0].text).toMatch(/^Mom is at Costco\. Reply with anything/);
-  expect(broadcast[0].text).toMatch(/To buy: eggs/);
+  expect(broadcast[0].text).toMatch(/^妈妈到 Costco 了|^Mom is at Costco\./);
+  expect(broadcast[0].text).toMatch(/鸡蛋|eggs/);
   expect(JSON.stringify(outbox)).not.toContain("37.4");
   // One broadcast per household per quarter hour.
-  expect((await arrive({ token: key, store: "Costco" })).status).toBe(429);
+  expect((await arrive(link, { store: "Costco" })).status).toBe(429);
   // A family reply goes on the list and the shopper gets the update.
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:03:00Z"));
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:23:00Z"));
   const mark = outbox.length;
   await say("need bread", guest);
   const update = outbox.slice(mark).find((m) => m.chat === "trialchat-" + sender);
-  expect(update?.text).toMatch(/^Dad just added to the list\./);
-  expect(update?.text).toMatch(/bread \(from Dad\)/);
+  expect(update?.text).toMatch(/^爸爸 just added to the list\./);
+  expect(update?.text).toMatch(/bread \(from 爸爸\)/);
   expect(update?.text).not.toMatch(/eggs \(from/);
   // A bare item name in reply to the broadcast also goes on the list.
   const bare = outbox.length;
   await say("bananas", guest);
-  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/banana[s]? \(from Dad\)/);
+  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/banana[s]? \(from 爸爸\)/);
   // The shopper's own texts do not echo back to them.
   const own = outbox.length;
   await say("need milk");
   expect(outbox.slice(own).filter((m) => m.chat === "trialchat-" + sender)).toHaveLength(1);
   // After 30 minutes replies no longer reach the shopper.
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:31:00Z"));
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:51:00Z"));
   const late = outbox.length;
   await say("need apples", guest);
   expect(outbox.slice(late).filter((m) => m.chat === "trialchat-" + sender)).toHaveLength(0);
-  // Revoking the key stops it working.
-  await say("revoke arrive key");
+  // Revoking the link stops it working at once, page included.
+  expect(await say("revoke arrive key")).toMatch(/^Arrival link revoked/);
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T13:00:00Z"));
-  expect((await arrive({ token: key, store: "Costco" })).status).toBe(401);
-  const fresh = (await say("arrive key")).match(/a1\.[\w-]+\.[\w-]+/)?.[0];
+  expect((await arrive(link, {})).status).toBe(404);
+  expect((await hit(env, "/a/" + link)).status).toBe(404);
+  const fresh = linkOf(await say("arrive key"))!;
+  expect(fresh).not.toBe(link);
   // Broadcasts count against the daily cap.
   env.PREVIEW_LLM_DAILY = "0";
-  expect((await arrive({ token: fresh, store: "Costco" })).status).toBe(503);
+  expect((await arrive(fresh)).status).toBe(503);
   env.PREVIEW_LLM_DAILY = "300";
-  expect((await arrive({ token: fresh, store: "Costco" })).status).toBe(200);
+  // No body and no store: the default store name is used.
+  const plain = outbox.length;
+  expect((await arrive(fresh)).status).toBe(200);
+  expect(outbox.slice(plain)[0].text).toMatch(/^Mom is at the store\.|^妈妈到 超市 了/);
 });
 
-it("reaches nobody who has never texted Butler", async () => {
-  const { say, request, outbox } = setup();
+it("opens a private setup page from the link that never shows a signed key", async () => {
+  const { say, env } = setup();
   await say("START");
-  const key = (await say("到店口令 妈妈")).match(/a1\.[\w-]+\.[\w-]+/)?.[0];
+  const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
+  await say("join " + code, guest);
+  const link = linkOf(await say("到店口令 妈妈"))!;
+  const res = await hit(env, "/a/" + link, "GET", undefined, { "accept-language": "zh-CN,zh;q=0.9" });
+  expect(res.status).toBe(200);
+  expect(res.headers.get("x-robots-tag")).toMatch(/noindex/);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+  const html = await res.text();
+  expect(html).toContain('<meta name="robots" content="noindex');
+  expect(html).toContain("你是 <b>妈妈</b>");
+  expect(html).toContain("https://butler.vvtao.app/a/" + link + "/arrive");
+  expect(html).toContain("/Butler-Arrival-zh.shortcut");
+  expect(html).toContain("测试到店");
+  expect(html).not.toMatch(/a1\.[\w-]+\.[\w-]+/);
+  const en = await (await hit(env, "/a/" + link, "GET", undefined, { "accept-language": "en-US" })).text();
+  expect(en).toContain("You are <b>妈妈</b>");
+  expect(en).toContain("Test arrival");
+});
+
+it("limits guessing by IP and by link", async () => {
+  const { say, env } = setup();
+  await say("START");
+  const link = linkOf(await say("arrive key Mom"))!;
+  const from = (ip: string) => ({ "cf-connecting-ip": ip });
+  for (let i = 0; i < 10; i++)
+    expect((await hit(env, "/a/" + "Z".repeat(11) + i, "GET", undefined, from("198.51.100.7"))).status).toBe(404);
+  expect((await hit(env, "/a/" + link, "GET", undefined, from("198.51.100.7"))).status).toBe(429);
+  for (let i = 0; i < 12; i++)
+    expect((await hit(env, "/a/" + link, "GET", undefined, from("203.0.113." + i))).status).toBe(200);
+  expect((await hit(env, "/a/" + link, "GET", undefined, from("203.0.113.99"))).status).toBe(429);
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:01:01Z"));
+  expect((await hit(env, "/a/" + link, "GET", undefined, from("198.51.100.7"))).status).toBe(200);
+});
+
+it("keeps old signed keys working until the member switches to a link", async () => {
+  const { say, request, outbox, env } = setup();
+  await say("START");
+  const handle = await pseudonym(env.SANDBOX_MEMBER_KEY, sender);
+  const key = await issueArriveToken(env.SANDBOX_MEMBER_KEY, handle, 0);
+  const arrive = () =>
+    request("/api/arrive", JSON.stringify({ token: key, store: "Costco" }), { "content-type": "application/json" });
   const before = outbox.length;
-  const res = await request("/api/arrive", JSON.stringify({ token: key, store: "Costco" }), {
-    "content-type": "application/json",
-  });
+  const res = await arrive();
+  expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ ok: true, notified: 0, waiting: 0 });
   expect(outbox.length).toBe(before);
+  // Getting a link cancels the old key, so a key seen in a screenshot dies.
+  await say("arrive key");
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:20:00Z"));
+  expect((await arrive()).status).toBe(401);
 });

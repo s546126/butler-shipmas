@@ -13,6 +13,10 @@ export const LIMITS = {
   // One broadcast per household per quarter hour; replies collected for 30 min.
   arriveEveryMs: 15 * 60 * 1000,
   collectForMs: 30 * 60 * 1000,
+  // Arrival links: page views, tests and arrivals per minute.
+  linkPerIp: 30,
+  linkMissesPerIp: 10,
+  linkPerCode: 12,
 };
 
 export interface Turn {
@@ -34,12 +38,17 @@ export interface GuardState {
   // sealed with a Worker secret. Arrivals are keyed by household.
   people?: Record<string, Person>;
   arrivals?: Record<string, Arrival>;
+  // Arrival links, by keyed hash of the code, to the member pseudonym.
+  links?: Record<string, string>;
 }
 
 export interface Person {
   name?: string;
   ver?: number;
   chat?: string;
+  // The member's arrival link: the code's hash and the code, sealed.
+  link?: string;
+  code?: string;
 }
 export interface Arrival {
   by: string;
@@ -62,6 +71,8 @@ export type GuardRequest =
   | { op: "report"; tiers: string[]; now: number }
   | { op: "person"; handles: string[] }
   | { op: "person-set"; handle: string; name?: string; chat?: string; bump?: boolean }
+  | { op: "link-set"; handle: string; hash: string; sealed: string; name?: string }
+  | { op: "link"; hash: string; ip: string; now: number }
   | { op: "arrive"; household: string; by: string; name: string; store: string; now: number; cost: number; cap: number }
   | { op: "arrival"; household: string; now: number }
   | { op: "spend"; n: number; now: number; cap: number };
@@ -73,8 +84,9 @@ export type GuardReply =
       skip?: string[];
       people?: Record<string, Person>;
       arrival?: Arrival;
+      handle?: string;
     }
-  | { ok: false; reason: "replay" | "rate" | "busy" | "budget" | "bad" | "recent" };
+  | { ok: false; reason: "replay" | "rate" | "busy" | "budget" | "bad" | "recent" | "unknown" };
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 
@@ -110,8 +122,49 @@ export function step(s: GuardState, r: GuardRequest): GuardReply {
     const p = (s.people[r.handle] ??= {});
     if (typeof r.name === "string") p.name = r.name.slice(0, 20);
     if (typeof r.chat === "string") p.chat = r.chat.slice(0, 600);
-    if (r.bump) p.ver = (p.ver ?? 0) + 1;
+    if (r.bump) {
+      // Revoking cancels both the signed key and the arrival link.
+      p.ver = (p.ver ?? 0) + 1;
+      if (p.link && s.links?.[p.link] === r.handle) delete s.links[p.link];
+      delete p.link;
+      delete p.code;
+    }
     return { ok: true, people: { [r.handle]: p } };
+  }
+  if (r.op === "link-set") {
+    s.people ??= {};
+    s.links ??= {};
+    const p = (s.people[r.handle] ??= {});
+    if (p.link && s.links[p.link] === r.handle) delete s.links[p.link];
+    if (typeof r.name === "string") p.name = r.name.slice(0, 20);
+    // A new link replaces any older signed key, so a key that was shared
+    // in a screenshot stops working once the member switches to a link.
+    p.ver = (p.ver ?? 0) + 1;
+    p.link = r.hash;
+    p.code = r.sealed.slice(0, 200);
+    s.links[r.hash] = r.handle;
+    return { ok: true, people: { [r.handle]: p } };
+  }
+  if (r.op === "link") {
+    const minute = (key: string) => {
+      const list = (s.hits[key] ?? []).filter((t) => t > r.now - 60_000);
+      s.hits[key] = list;
+      return list;
+    };
+    const ip = minute("a:" + r.ip),
+      misses = minute("am:" + r.ip),
+      code = minute("ac:" + r.hash);
+    if (ip.length >= LIMITS.linkPerIp || misses.length >= LIMITS.linkMissesPerIp || code.length >= LIMITS.linkPerCode)
+      return { ok: false, reason: "rate" };
+    ip.push(r.now);
+    const handle = s.links?.[r.hash];
+    const p = handle ? s.people?.[handle] : undefined;
+    if (!handle || !p || p.link !== r.hash) {
+      misses.push(r.now);
+      return { ok: false, reason: "unknown" };
+    }
+    code.push(r.now);
+    return { ok: true, handle, people: { [handle]: p } };
   }
   if (r.op === "arrival") {
     const a = s.arrivals?.[r.household];
