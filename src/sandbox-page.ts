@@ -5,6 +5,7 @@ import copy from "./event-copy.json";
 import type { Lang } from "./locale";
 import { shortcutGuide, shortcutStyle } from "./sandbox-shortcuts";
 import { parse } from "./parser";
+import { name as catalogName } from "./core";
 import { kitchen, trialCopy } from "../scripts/trial.mjs";
 
 const valid = (lang: unknown): lang is Lang =>
@@ -71,8 +72,17 @@ export async function preview(req: Request) {
     // the example engine's counts; other items live in this map.
     const extra = new Map<string, { name: string; qty: number }>();
     const known: Record<string, keyof typeof state> = { egg: "eggs", tomato: "tomatoes" };
+    // Use the catalog name, as SMS replies do, and drop request words such as
+    // "need" or "要买" that the parser leaves on unknown items.
     const nameOf = (key: string, name: string) =>
-      ({ egg: t.names[0], tomato: t.names[1], milk: t.names[2] })[key] ?? name;
+      ({ egg: t.names[0], tomato: t.names[1], milk: t.names[2] })[key] ??
+      catalogName(
+        key,
+        locale,
+        name
+          .replace(/^(?:(?:i|we)\s+)?(?:also\s+)?(?:need(?:\s+to\s+(?:buy|get))?|get|buy|grab|pick\s+up|want)\s+/i, "")
+          .replace(/^(?:还)?(?:要|得|需要)?买/, ""),
+      );
     const have = (key: string) =>
       known[key] ? state[known[key]] : (extra.get(key)?.qty ?? 0);
     const set = (key: string, name: string, qty: number) => {
@@ -117,6 +127,10 @@ export async function preview(req: Request) {
           fill("used", items.map((i) => i.name + " −" + i.qty).join(" · ")) +
           (empty.length ? fill("used_out_tail", empty.join(" · ")) : "")
         );
+      }
+      if (p.intent === "need") {
+        for (const i of items) list.add(i.name);
+        return shopping();
       }
       if (p.intent === "out") {
         for (const i of items) {

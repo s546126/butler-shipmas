@@ -142,3 +142,22 @@ it("understands a tester's own purchase in the web preview, not just the example
   const unknown = await brain("今天天气怎么样");
   expect(unknown.understood).toBe(false);
 });
+
+it("keeps intent words like need/get out of item names in the web preview", async () => {
+  vi.stubGlobal("fetch", vi.fn());
+  // Reported by a tester: "need" stayed in the item name.
+  const eggs = ["Bought 12 eggs and 3 tomatoes", "Used 12 eggs", "Shopping list", "Bought 6 eggs"];
+  const said = "we are out of milk and need bread";
+  const out = await brain(said, eggs, "en");
+  expect(out.understood).toBe(true);
+  expect(out.reply).toMatch(/milk · bread/);
+  expect(out.reply).not.toMatch(/need/i);
+  expect((await brain("Shopping list", [...eggs, said], "en")).reply).toMatch(/milk · bread$/);
+  expect((await brain("Out of milk and get bread", [], "en")).reply).not.toMatch(/get/i);
+  const need = await brain("we need bread", [], "en");
+  expect(need.understood).toBe(true);
+  expect(need.reply).toMatch(/bread/);
+  expect(need.reply).not.toMatch(/need/i);
+  expect((await brain("Shopping list", ["we need bread", "Bought 1 loaf of bread"], "en")).reply).not.toMatch(/bread/);
+  expect((await brain("还要买面包", [], "zh")).reply).not.toMatch(/要买面包|买面包/);
+});
