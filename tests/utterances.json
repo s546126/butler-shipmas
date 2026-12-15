@@ -1,0 +1,898 @@
+[
+  {
+    "text": "酸菜包一包",
+    "firstTurn": {
+      "prefix": "收到 ✅ 酸菜包 +1包",
+      "welcome": "家庭码",
+      "stock": { "name": "酸菜包", "qty": 1, "unit": "pack" }
+    },
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "zh",
+      "items": [
+        {
+          "name": "酸菜包",
+          "qty": 1,
+          "unit": "包"
+        }
+      ]
+    }
+  },
+  {
+    "text": "哪些要买",
+    "conversation": {
+      "before": "酸菜包一包",
+      "replyIncludes": ["采购清单是空的", "1包酸菜包", "要买酸菜包"]
+    },
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "要买什么",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "还缺什么",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "家里还有什么",
+    "expected": "inventory",
+    "mock": {
+      "intent": "query_inventory",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "现在还得买哪些东西呀",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "清单上有啥",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "刚从超市拎回来两盒牛奶",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "zh",
+      "items": [
+        {
+          "name": "牛奶",
+          "qty": 2,
+          "unit": "盒"
+        }
+      ]
+    }
+  },
+  {
+    "text": "上班路上顺手买了6个鸡蛋",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "zh",
+      "items": [
+        {
+          "name": "鸡蛋",
+          "qty": 6,
+          "unit": "个"
+        }
+      ]
+    }
+  },
+  {
+    "text": "早饭吃掉了两个苹果",
+    "expected": "used",
+    "mock": {
+      "intent": "use",
+      "language": "zh",
+      "items": [
+        {
+          "name": "苹果",
+          "qty": 2,
+          "unit": "个"
+        }
+      ]
+    }
+  },
+  {
+    "text": "冰箱里的酸奶彻底见底了",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "zh",
+      "items": [
+        {
+          "name": "酸奶",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "下次去超市记得带瓶酱油",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "zh",
+      "items": [
+        {
+          "name": "酱油",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "采购清单里把牛奶划掉吧",
+    "expected": "unneed",
+    "mock": {
+      "intent": "remove_shopping",
+      "language": "zh",
+      "items": [
+        {
+          "name": "牛奶",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "家里现在只剩3个鸡蛋了",
+    "expected": "have",
+    "mock": {
+      "intent": "set_stock",
+      "language": "zh",
+      "items": [
+        {
+          "name": "鸡蛋",
+          "qty": 3,
+          "unit": "个"
+        }
+      ]
+    }
+  },
+  {
+    "text": "今晚弄点啥吃好呢",
+    "expected": "recipe",
+    "mock": {
+      "intent": "menu",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "今天不想下厨了，帮我看看外卖",
+    "expected": "takeout",
+    "mock": {
+      "intent": "takeout",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "明天下午三点叫我去拿快递",
+    "expected": "remind_add",
+    "mock": {
+      "intent": "reminder_create",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "谢谢你呀",
+    "expected": "chitchat",
+    "mock": {
+      "intent": "chitchat",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "我也不知道要不要买牛奶",
+    "expected": "unknown",
+    "mock": {
+      "intent": "clarify",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "买了什么？",
+    "expected": "unknown",
+    "mock": {
+      "intent": "clarify",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "还有几盒牛奶？",
+    "expected": "check",
+    "mock": {
+      "intent": "check",
+      "language": "zh",
+      "items": [
+        {
+          "name": "牛奶",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "想看看厨房里都剩下些什么",
+    "expected": "inventory",
+    "mock": {
+      "intent": "query_inventory",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "给我看看还有哪些菜没买",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "再给我换道菜吧",
+    "expected": "swap",
+    "mock": {
+      "intent": "swap",
+      "language": "zh",
+      "items": []
+    }
+  },
+  {
+    "text": "what do I need",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Which groceries do we still need?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "What’s left on the shopping list?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "What have we got in the pantry?",
+    "expected": "inventory",
+    "mock": {
+      "intent": "query_inventory",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Picked up two cartons of milk on my way home",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "en",
+      "items": [
+        {
+          "name": "milk",
+          "qty": 2,
+          "unit": "cartons"
+        }
+      ]
+    }
+  },
+  {
+    "text": "I grabbed a dozen eggs after work",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "en",
+      "items": [
+        {
+          "name": "eggs",
+          "qty": 1,
+          "unit": "dozen"
+        }
+      ]
+    }
+  },
+  {
+    "text": "We finally finished the last of the butter",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "en",
+      "items": [
+        {
+          "name": "butter",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Can you check whether we have rice?",
+    "expected": "check",
+    "mock": {
+      "intent": "check",
+      "language": "en",
+      "items": [
+        {
+          "name": "rice",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Put coffee on my grocery list please",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "en",
+      "items": [
+        {
+          "name": "coffee",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Scratch bread off my grocery list",
+    "expected": "unneed",
+    "mock": {
+      "intent": "remove_shopping",
+      "language": "en",
+      "items": [
+        {
+          "name": "bread",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "I cracked three eggs for breakfast",
+    "expected": "used",
+    "mock": {
+      "intent": "use",
+      "language": "en",
+      "items": [
+        {
+          "name": "eggs",
+          "qty": 3,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "There are exactly 5 apples left",
+    "expected": "have",
+    "mock": {
+      "intent": "set_stock",
+      "language": "en",
+      "items": [
+        {
+          "name": "apples",
+          "qty": 5,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Any ideas for supper tonight?",
+    "expected": "recipe",
+    "mock": {
+      "intent": "menu",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Let's get food delivered tonight",
+    "expected": "takeout",
+    "mock": {
+      "intent": "takeout",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Give me a different dinner idea",
+    "expected": "swap",
+    "mock": {
+      "intent": "swap",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Please remind me tomorrow at 9am to call Mom",
+    "expected": "remind_add",
+    "mock": {
+      "intent": "reminder_create",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Thanks a bunch",
+    "expected": "chitchat",
+    "mock": {
+      "intent": "chitchat",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "Maybe we need milk, not sure",
+    "expected": "unknown",
+    "mock": {
+      "intent": "clarify",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "What should I buy?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "en",
+      "items": []
+    }
+  },
+  {
+    "text": "How many eggs do we have?",
+    "expected": "check",
+    "mock": {
+      "intent": "check",
+      "language": "en",
+      "items": [
+        {
+          "name": "eggs",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "¿Qué falta por comprar?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "es",
+      "items": []
+    }
+  },
+  {
+    "text": "Ayer compré dos botellas de leche",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "es",
+      "items": [
+        {
+          "name": "leche",
+          "qty": 2,
+          "unit": "bottle"
+        }
+      ]
+    }
+  },
+  {
+    "text": "Ya no queda pan",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "es",
+      "items": [
+        {
+          "name": "pan",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Añade arroz a la lista por favor",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "es",
+      "items": [
+        {
+          "name": "arroz",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "¿Qué tenemos para cenar?",
+    "expected": "recipe",
+    "mock": {
+      "intent": "menu",
+      "language": "es",
+      "items": []
+    }
+  },
+  {
+    "text": "あと何を買えばいい？",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "ja",
+      "items": []
+    }
+  },
+  {
+    "text": "卵を6個買ってきたよ",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "ja",
+      "items": [
+        {
+          "name": "卵",
+          "qty": 6,
+          "unit": "個"
+        }
+      ]
+    }
+  },
+  {
+    "text": "牛乳を買い物リストに追加して",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "ja",
+      "items": [
+        {
+          "name": "牛乳",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "パンを食べ切った",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "ja",
+      "items": [
+        {
+          "name": "パン",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "冷蔵庫には何が残ってる？",
+    "expected": "inventory",
+    "mock": {
+      "intent": "query_inventory",
+      "language": "ja",
+      "items": []
+    }
+  },
+  {
+    "text": "뭘 더 사야 해?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "ko",
+      "items": []
+    }
+  },
+  {
+    "text": "달걀 6개 사 왔어",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "ko",
+      "items": [
+        {
+          "name": "달걀",
+          "qty": 6,
+          "unit": "개"
+        }
+      ]
+    }
+  },
+  {
+    "text": "우유가 다 떨어졌어",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "ko",
+      "items": [
+        {
+          "name": "우유",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "장보기 목록에 사과 추가해 줘",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "ko",
+      "items": [
+        {
+          "name": "사과",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "오늘 저녁 뭐 먹을까?",
+    "expected": "recipe",
+    "mock": {
+      "intent": "menu",
+      "language": "ko",
+      "items": []
+    }
+  },
+  {
+    "text": "ماذا نحتاج أن نشتري؟",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "ar",
+      "items": []
+    }
+  },
+  {
+    "text": "اشتريت 6 بيضات اليوم",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "ar",
+      "items": [
+        {
+          "name": "بيضات",
+          "qty": 6,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "نفد الحليب عندنا",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "ar",
+      "items": [
+        {
+          "name": "الحليب",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "أضف الخبز لقائمة التسوق",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "ar",
+      "items": [
+        {
+          "name": "الخبز",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "ماذا لدينا في الثلاجة؟",
+    "expected": "inventory",
+    "mock": {
+      "intent": "query_inventory",
+      "language": "ar",
+      "items": []
+    }
+  },
+  {
+    "text": "Que faut-il encore acheter ?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "fr",
+      "items": []
+    }
+  },
+  {
+    "text": "J’ai acheté deux bouteilles de lait",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "fr",
+      "items": [
+        {
+          "name": "lait",
+          "qty": 2,
+          "unit": "bottle"
+        }
+      ]
+    }
+  },
+  {
+    "text": "On n’a plus de pain",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "fr",
+      "items": [
+        {
+          "name": "pain",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Ajoute des œufs à la liste",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "fr",
+      "items": [
+        {
+          "name": "œufs",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Qu’est-ce qu’on mange ce soir ?",
+    "expected": "recipe",
+    "mock": {
+      "intent": "menu",
+      "language": "fr",
+      "items": []
+    }
+  },
+  {
+    "text": "Was müssen wir noch einkaufen?",
+    "expected": "shopping",
+    "mock": {
+      "intent": "query_shopping",
+      "language": "de",
+      "items": []
+    }
+  },
+  {
+    "text": "Habe gerade 6 Eier gekauft",
+    "expected": "bought",
+    "mock": {
+      "intent": "add_stock",
+      "language": "de",
+      "items": [
+        {
+          "name": "Eier",
+          "qty": 6,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Die Milch ist alle",
+    "expected": "out",
+    "mock": {
+      "intent": "out_of",
+      "language": "de",
+      "items": [
+        {
+          "name": "Milch",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Setz Brot auf die Einkaufsliste",
+    "expected": "need",
+    "mock": {
+      "intent": "add_shopping",
+      "language": "de",
+      "items": [
+        {
+          "name": "Brot",
+          "qty": null,
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "text": "Was ist noch im Kühlschrank?",
+    "expected": "inventory",
+    "mock": {
+      "intent": "query_inventory",
+      "language": "de",
+      "items": []
+    }
+  },
+  {
+    "text": "采购清单",
+    "expected": "shopping",
+    "mock": { "intent": "query_shopping", "language": "zh", "items": [] }
+  }
+]

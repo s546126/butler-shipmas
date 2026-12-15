@@ -1,0 +1,660 @@
+{
+  "items": [
+    [
+      "牛奶用完了",
+      "out",
+      [
+        [
+          "milk",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "没有洗洁精了",
+      "out",
+      [
+        [
+          "dish_soap",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "We're out of milk",
+      "out",
+      [
+        [
+          "milk",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "ran out of toilet paper",
+      "out",
+      [
+        [
+          "toilet_paper",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "milk is gone",
+      "out",
+      [
+        [
+          "milk",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "买了 2 打鸡蛋",
+      "bought",
+      [
+        [
+          "egg",
+          24,
+          null
+        ]
+      ]
+    ],
+    [
+      "买了两盒牛奶和3个番茄",
+      "bought",
+      [
+        [
+          "milk",
+          2,
+          "box"
+        ],
+        [
+          "tomato",
+          3,
+          null
+        ]
+      ]
+    ],
+    [
+      "买了1斤猪肉、两个洋葱",
+      "bought",
+      [
+        [
+          "pork",
+          1,
+          "jin"
+        ],
+        [
+          "onion",
+          2,
+          null
+        ]
+      ]
+    ],
+    [
+      "半打鸡蛋买了",
+      "bought",
+      [
+        [
+          "egg",
+          6,
+          null
+        ]
+      ]
+    ],
+    [
+      "三文鱼买回来了",
+      "bought",
+      [
+        [
+          "salmon",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "bought 2 dozen eggs and a gallon of milk",
+      "bought",
+      [
+        [
+          "egg",
+          24,
+          null
+        ],
+        [
+          "milk",
+          1,
+          "gallon"
+        ]
+      ]
+    ],
+    [
+      "got some bread, cheese & butter",
+      "bought",
+      [
+        [
+          "bread",
+          null,
+          null
+        ],
+        [
+          "cheese",
+          null,
+          null
+        ],
+        [
+          "butter",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "picked up 2 cartons of milk",
+      "bought",
+      [
+        [
+          "milk",
+          2,
+          "box"
+        ]
+      ]
+    ],
+    [
+      "用了3个鸡蛋",
+      "used",
+      [
+        [
+          "egg",
+          3,
+          null
+        ]
+      ]
+    ],
+    [
+      "used 3 eggs",
+      "used",
+      [
+        [
+          "egg",
+          3,
+          null
+        ]
+      ]
+    ],
+    [
+      "还剩5个苹果",
+      "have",
+      [
+        [
+          "apple",
+          5,
+          null
+        ]
+      ]
+    ],
+    [
+      "we have 6 eggs",
+      "have",
+      [
+        [
+          "egg",
+          6,
+          null
+        ]
+      ]
+    ],
+    [
+      "要买洗洁精",
+      "need",
+      [
+        [
+          "dish_soap",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "鸡蛋快没了",
+      "need",
+      [
+        [
+          "egg",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "need toilet paper",
+      "need",
+      [
+        [
+          "toilet_paper",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "add bananas to the list",
+      "need",
+      [
+        [
+          "banana",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "running low on coffee",
+      "need",
+      [
+        [
+          "coffee",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "不用买牛奶了",
+      "unneed",
+      [
+        [
+          "milk",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "remove milk from the list",
+      "unneed",
+      [
+        [
+          "milk",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "还有鸡蛋吗？",
+      "check",
+      [
+        [
+          "egg",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "鸡蛋还有几个",
+      "check",
+      [
+        [
+          "egg",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "do we have eggs?",
+      "check",
+      [
+        [
+          "egg",
+          null,
+          null
+        ]
+      ]
+    ],
+    [
+      "家里还有什么",
+      "inventory",
+      []
+    ],
+    [
+      "what do we have?",
+      "inventory",
+      []
+    ],
+    [
+      "what's in the fridge",
+      "inventory",
+      []
+    ],
+    [
+      "要买什么",
+      "shopping",
+      []
+    ],
+    [
+      "购物清单",
+      "shopping",
+      []
+    ],
+    [
+      "shopping list",
+      "shopping",
+      []
+    ],
+    [
+      "what do we need?",
+      "shopping",
+      []
+    ],
+    [
+      "今天吃什么",
+      "recipe",
+      []
+    ],
+    [
+      "晚饭做什么",
+      "recipe",
+      []
+    ],
+    [
+      "what's for dinner?",
+      "recipe",
+      []
+    ],
+    [
+      "what should I cook tonight",
+      "recipe",
+      []
+    ],
+    [
+      "hello",
+      "help",
+      []
+    ],
+    [
+      "帮助",
+      "help",
+      []
+    ],
+    [
+      "邀请码",
+      "invite",
+      []
+    ],
+    [
+      "清空清单",
+      "clear_list",
+      []
+    ],
+    [
+      "asdf qwer",
+      "unknown",
+      []
+    ]
+  ],
+  "intents": [
+    [
+      "下单",
+      "order"
+    ],
+    [
+      "order",
+      "order"
+    ],
+    [
+      "send me the cart",
+      "order"
+    ],
+    [
+      "鸡蛋还能吃几天",
+      "lasts"
+    ],
+    [
+      "什么快没了",
+      "lasts"
+    ],
+    [
+      "how long will the eggs last",
+      "lasts"
+    ],
+    [
+      "what's running low",
+      "lasts"
+    ],
+    [
+      "今天吃什么",
+      "recipe"
+    ],
+    [
+      "今日菜单",
+      "recipe"
+    ],
+    [
+      "换一个",
+      "swap"
+    ],
+    [
+      "another",
+      "swap"
+    ],
+    [
+      "本周菜单",
+      "menu_week"
+    ],
+    [
+      "plan meals for the week",
+      "menu_week"
+    ],
+    [
+      "按菜单买菜",
+      "plan_shop"
+    ],
+    [
+      "groceries for the week",
+      "plan_shop"
+    ],
+    [
+      "今晚点外卖",
+      "takeout"
+    ],
+    [
+      "懒得做饭",
+      "takeout"
+    ],
+    [
+      "order takeout",
+      "takeout"
+    ],
+    [
+      "每周二晚8点提醒倒垃圾",
+      "remind_add"
+    ],
+    [
+      "滤芯3个月一换",
+      "remind_add"
+    ],
+    [
+      "remind me to take out the trash every Tuesday at 8pm",
+      "remind_add"
+    ],
+    [
+      "提醒列表",
+      "remind_list"
+    ],
+    [
+      "reminders",
+      "remind_list"
+    ],
+    [
+      "好了",
+      "remind_done"
+    ],
+    [
+      "done",
+      "remind_done"
+    ],
+    [
+      "取消倒垃圾提醒",
+      "remind_cancel"
+    ],
+    [
+      "cancel reminder 2",
+      "remind_cancel"
+    ],
+    [
+      "早报关",
+      "briefing_off"
+    ],
+    [
+      "briefing on",
+      "briefing_on"
+    ],
+    [
+      "牛奶用完了",
+      "out"
+    ],
+    [
+      "要买什么",
+      "shopping"
+    ],
+    [
+      "家里还有什么",
+      "inventory"
+    ],
+    [
+      "鸡蛋快没了",
+      "need"
+    ]
+  ],
+  "recurring": [
+    [
+      "每周二晚8点提醒倒垃圾",
+      "倒垃圾",
+      {
+        "kind": "weekly",
+        "weekdays": [
+          1
+        ],
+        "hour": 20,
+        "minute": 0
+      }
+    ],
+    [
+      "滤芯3个月一换",
+      "换滤芯",
+      {
+        "kind": "interval",
+        "every": 3,
+        "unit": "months",
+        "hour": 9,
+        "minute": 0
+      }
+    ],
+    [
+      "每月1号提醒交水电费",
+      "交水电费",
+      {
+        "kind": "monthly",
+        "day": 1,
+        "hour": 9,
+        "minute": 0
+      }
+    ],
+    [
+      "每天早上9点提醒吃维生素",
+      "吃维生素",
+      {
+        "kind": "daily",
+        "hour": 9,
+        "minute": 0
+      }
+    ],
+    [
+      "每周一到周五早上7点半提醒送孩子上学",
+      "送孩子上学",
+      {
+        "kind": "weekly",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "hour": 7,
+        "minute": 30
+      }
+    ],
+    [
+      "每两周换床单",
+      "换床单",
+      {
+        "kind": "interval",
+        "every": 2,
+        "unit": "weeks",
+        "hour": 9,
+        "minute": 0
+      }
+    ],
+    [
+      "remind me to take out the trash every Tuesday at 8pm",
+      "take out the trash",
+      {
+        "kind": "weekly",
+        "weekdays": [
+          1
+        ],
+        "hour": 20,
+        "minute": 0
+      }
+    ],
+    [
+      "change the water filter every 3 months",
+      "change the water filter",
+      {
+        "kind": "interval",
+        "every": 3,
+        "unit": "months",
+        "hour": 9,
+        "minute": 0
+      }
+    ],
+    [
+      "remind me to pay the electric bill on the 1st of every month",
+      "pay the electric bill",
+      {
+        "kind": "monthly",
+        "day": 1,
+        "hour": 9,
+        "minute": 0
+      }
+    ],
+    [
+      "every weekday at 7:30am walk the dog",
+      "walk the dog",
+      {
+        "kind": "weekly",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "hour": 7,
+        "minute": 30
+      }
+    ]
+  ]
+}

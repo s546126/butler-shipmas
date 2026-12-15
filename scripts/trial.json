@@ -1,0 +1,54 @@
+{
+  "try": {
+    "en": "Try Butler without a phone",
+    "zh": "免手机号试用管家",
+    "es": "Prueba Butler sin teléfono",
+    "ja": "電話番号なしで試す",
+    "ko": "전화번호 없이 체험하기",
+    "ar": "جرّب Butler دون هاتف",
+    "fr": "Essayer Butler sans téléphone",
+    "de": "Butler ohne Handy ausprobieren"
+  },
+  "title": {
+    "en": "Kitchen demo",
+    "zh": "体验厨房小管家",
+    "es": "Cocina de prueba",
+    "ja": "キッチン体験",
+    "ko": "주방 체험",
+    "ar": "تجربة المطبخ",
+    "fr": "Cuisine de démonstration",
+    "de": "Testküche"
+  },
+  "local": {
+    "en": "Only in this tab. No texts sent or saved.",
+    "zh": "仅在当前页面模拟，不会收发或保存短信。",
+    "es": "Solo en esta pestaña. No se envían ni guardan mensajes.",
+    "ja": "このタブだけの体験です。メッセージの送信や保存はしません。",
+    "ko": "이 탭에서만 체험해요. 문자를 보내거나 저장하지 않아요.",
+    "ar": "تجربة في هذه الصفحة فقط، لن نرسل أو نحفظ أي رسالة.",
+    "fr": "Dans cet onglet uniquement. Aucun SMS envoyé ni enregistré.",
+    "de": "Nur in diesem Tab. Es werden keine SMS gesendet oder gespeichert."
+  },
+  "hint": {
+    "en": "Tap a message or type one of these examples with different quantities.",
+    "zh": "点选下面的示例短信，也可以照着输入，试着改改数量。",
+    "es": "Toca un mensaje o escribe uno de los ejemplos con otras cantidades.",
+    "ja": "下のメッセージをタップするか、例文の数量を変えて入力してください。",
+    "ko": "아래 문자를 누르거나 예시의 수량을 바꿔 입력하세요.",
+    "ar": "اضغط على رسالة أو اكتب أحد الأمثلة بكميات مختلفة.",
+    "fr": "Touchez un exemple ou recopiez-le en changeant les quantités.",
+    "de": "Tippe auf eine Nachricht oder schreibe ein Beispiel mit anderen Mengen."
+  },
+  "reset": {
+    "en": "Start over", "zh": "重新体验", "es": "Reiniciar", "ja": "やり直す",
+    "ko": "다시 시작", "ar": "البدء من جديد", "fr": "Recommencer", "de": "Neu starten"
+  },
+  "close": {
+    "en": "Close", "zh": "关闭", "es": "Cerrar", "ja": "閉じる",
+    "ko": "닫기", "ar": "إغلاق", "fr": "Fermer", "de": "Schließen"
+  },
+  "run": {
+    "en": "Try", "zh": "试试", "es": "Probar", "ja": "試す",
+    "ko": "실행", "ar": "جرّب", "fr": "Essayer", "de": "Testen"
+  }
+}

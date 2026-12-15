@@ -1,0 +1,232 @@
+{
+  "actions": [
+    [
+      "unneed",
+      "^(?:不用|不要|别|无需)(?:再)?买(?:了)?(.+)$"
+    ],
+    [
+      "unneed",
+      "^(.+?)(?:不用买了?|不需要了|不用了|已经有了|划掉)$"
+    ],
+    [
+      "unneed",
+      "^(?:remove|delete|cross off|scratch|take) (.+?) (?:from|off) (?:the |my |our )?(?:shopping |grocery )?list$"
+    ],
+    [
+      "unneed",
+      "^(?:we |i )?(?:don'?t|do not) need (?:any )?(?:more )?(.+)$"
+    ],
+    [
+      "need",
+      "^(.+?)(?:快没了|快用完了|快吃完了|不多了|不够了|要买了?)$"
+    ],
+    [
+      "out",
+      "^(.+?)(?:都|也|已经|刚)?(?:用完了?|用光了?|没了|没有了|吃完了?|喝完了?|吃光了?|喝光了?|见底了|告急|空了)$"
+    ],
+    [
+      "out",
+      "^(?:家里|冰箱里?)?(?:没有|没)(.+?)了$"
+    ],
+    [
+      "out",
+      "^(?:we'?re|we are|i'?m|i am|were|im)(?: all| completely| totally)? out of (.+)$"
+    ],
+    [
+      "out",
+      "^(?:ran|run|all|just ran) out of (.+)$"
+    ],
+    [
+      "out",
+      "^out of (.+)$"
+    ],
+    [
+      "out",
+      "^no more (.+)$"
+    ],
+    [
+      "out",
+      "^(?:finished|used up|polished off) (?:the |all the |all )?(.+)$"
+    ],
+    [
+      "out",
+      "^(?:the )?(.+?) (?:is|are|'s|'re)? ?(?:all )?(?:gone|finished|used up|empty|out|done)$"
+    ],
+    [
+      "bought",
+      "^(?:我|我们|刚|刚刚|今天|已经)*(?:买了|买回来了?|补了|补货了?|囤了|采购了|入了|到货了?)(.+)$"
+    ],
+    [
+      "bought",
+      "^(.+?)(?:买(?:回来)?了|补(?:好)?了|到了)$"
+    ],
+    [
+      "bought",
+      "^(?:i |we |just |i just |we just )?(?:bought|got|picked up|grabbed|restocked|purchased|stocked up on) (.+)$"
+    ],
+    [
+      "used",
+      "^(?:我|我们|刚|刚刚|今天)*(?:用了|吃了|喝了|用掉了?|吃掉了?|喝掉了?|拿了)(.+)$"
+    ],
+    [
+      "used",
+      "^(?:i |we |just )?(?:used|ate|drank|took|cooked) (.+)$"
+    ],
+    [
+      "have",
+      "^(?:家里|冰箱里?)?(?:还)?(?:有|剩)(?:下)?(.+)$"
+    ],
+    [
+      "have",
+      "^(?:we |i )?(?:still )?(?:have|got) (.+?)(?: left)?$"
+    ],
+    [
+      "have",
+      "^there(?:'s| is| are) (.+?) left$"
+    ],
+    [
+      "need",
+      "^(?:要买|需要买|需要|得买|该买|记得买|记一下|帮我记|加上|添加|加|买)(.+)$"
+    ],
+    [
+      "need",
+      "^add (.+?)(?: to (?:the |my |our )?(?:shopping |grocery )?list)?$"
+    ],
+    [
+      "need",
+      "^(?:we |i )?(?:need|needs) (?:to buy |to get |some |more )?(.+)$"
+    ],
+    [
+      "need",
+      "^(?:buy|get|pick up) (.+)$"
+    ],
+    [
+      "need",
+      "^(?:we'?re |were |we are )?(?:running )?low on (.+)$"
+    ]
+  ],
+  "queries": [
+    [
+      "shopping",
+      "(要|该|需要|得|还要|还得)买(些|点)?(什么|啥|哪些)|购物清单|采购清单|买菜清单|^清单$|^采购$|shopping list|grocery list|groceries list|what (do|should|shall) (we|i) (need to |have to )?buy|what do (we|i) need|what to buy|need to buy\\??$|^list$|^shopping$|^groceries$"
+    ],
+    [
+      "recipe",
+      "吃点?(什么|啥)|做(什么|啥)(菜|饭)?|(晚饭|午饭|早饭|晚餐|午餐|早餐|夜宵)(吃|做)?(什么|啥)?$|菜谱|推荐.*菜|what('s| is) for (dinner|lunch|breakfast|supper)|what (should|can|could|do) (i|we) (eat|cook|make|have for)|what to (eat|cook|make)|recipe|meal idea|dinner idea|cook tonight|^dinner\\??$|^what'?s cooking"
+    ],
+    [
+      "inventory",
+      "(家里|冰箱里?|现在|目前)?(还)?(有|剩)(些|下)?(什么|啥|哪些)(东西)?|库存|盘点|what (do|did) (we|i) (still )?(have|got)|what'?s (in|left|there)|what is (in|left)|inventory|what('s| is)? in (the )?(fridge|pantry|stock)|^stock$|^pantry$|^fridge$"
+    ]
+  ],
+  "checks": [
+    "^(.+?)(?:还)?(?:有|剩)(?:几个|几|多少)(?:个|了)?$",
+    "^(?:家里|冰箱里?)?(?:还)?有(?:没有)?(.+?)吗$",
+    "^(?:家里|冰箱里?)?(?:还)?有没有(.+)$",
+    "^(?:do|did) we (?:still )?(?:have|got) (?:any )?(.+?)(?: left)?$",
+    "^(?:any|is there any|are there any) (.+?)(?: left)?$",
+    "^how (?:many|much) (.+?) (?:do we have|left|are left|is left)$"
+  ],
+  "numbers": {
+    "零": 0,
+    "一": 1,
+    "二": 2,
+    "两": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+    "a": 1,
+    "an": 1,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "half": 0.5,
+    "half a": 0.5,
+    "a couple of": 2,
+    "a couple": 2,
+    "couple of": 2,
+    "a few": 3,
+    "few": 3,
+    "半": 0.5,
+    "other": 2
+  },
+  "wd": {
+    "一": 0,
+    "二": 1,
+    "三": 2,
+    "四": 3,
+    "五": 4,
+    "六": 5,
+    "日": 6,
+    "天": 6,
+    "末": 5,
+    "mon": 0,
+    "tue": 1,
+    "tues": 1,
+    "wed": 2,
+    "thu": 3,
+    "thur": 3,
+    "thurs": 3,
+    "fri": 4,
+    "sat": 5,
+    "sun": 6
+  },
+  "months": {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12
+  },
+  "prompt": "You turn short household texts (Chinese or English) into JSON for Butler, a household assistant bot.\nReturn ONLY a JSON object: {\"intent\": <one of help, invite, members, join, inventory, shopping, recipe, check, out, bought, used, have, need, unneed, clear_list, order, lasts, swap, menu_week, plan_shop, takeout, remind_add, remind_list, remind_done, remind_cancel, briefing_on, briefing_off, unknown>, \"items\": [{\"name\": str, \"qty\": number|null, \"unit\": str|null}], \"code\": str|null}\nMeanings: out = item ran out; bought = purchased/restocked; used = consumed some; have = set current stock;\nneed = add to shopping list; unneed = remove from shopping list; check = asks whether an item is at home;\ninventory = asks what is at home; shopping = asks for the shopping list; recipe = asks what to cook/eat;\njoin = join a household with an invite code (put it in \"code\"); help = greeting/help;\norder = wants an Instacart cart for the shopping list; lasts = asks how long items will last / what runs low;\nswap = wants a different dish; menu_week = wants a weekly menu; plan_shop = groceries needed for the menu;\ntakeout = wants to order takeout; remind_add = sets a reminder/chore schedule; remind_list = lists reminders;\nremind_done = says a reminded chore is done; remind_cancel = cancels a reminder; briefing_on/briefing_off = daily\nmorning briefing on/off; unknown = anything else.\nConvert \"dozen\"/\"打\" to a count of 12. Item names stay in the user's language, singular, without quantities.",
+  "intents": [
+    "help",
+    "invite",
+    "members",
+    "join",
+    "inventory",
+    "shopping",
+    "recipe",
+    "check",
+    "out",
+    "bought",
+    "used",
+    "have",
+    "need",
+    "unneed",
+    "clear_list",
+    "order",
+    "lasts",
+    "swap",
+    "menu_week",
+    "plan_shop",
+    "takeout",
+    "remind_add",
+    "remind_list",
+    "remind_done",
+    "remind_cancel",
+    "briefing_on",
+    "briefing_off",
+    "unknown"
+  ]
+}

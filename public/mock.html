@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOCK 短信模拟器 · Butler</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", system-ui, sans-serif; margin: 0; background: #f2f2f7; }
+  header { padding: 12px 16px; background: #fff; border-bottom: 1px solid #ddd; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  header b { margin-right: auto; }
+  #log { max-width: 560px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; padding-bottom: 90px; }
+  .msg { max-width: 78%; padding: 8px 12px; border-radius: 18px; white-space: pre-wrap; line-height: 1.35; }
+  .me { align-self: flex-end; background: #0a84ff; color: #fff; }
+  .bot { align-self: flex-start; background: #e5e5ea; }
+  .who { font-size: 11px; color: #888; align-self: flex-end; }
+  form { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; padding: 10px; display: flex; gap: 8px; justify-content: center; }
+  input { font-size: 16px; padding: 8px 12px; border-radius: 18px; border: 1px solid #ccc; }
+  #text { flex: 1; max-width: 440px; }
+</style>
+</head>
+<body>
+<header>
+  <b>📱 MOCK 模拟器（不会发出真实短信）</b>
+  <label>发件号码 <input id="from" value="+15550001111" size="14"></label>
+</header>
+<div id="log"></div>
+<form id="f">
+  <input id="text" placeholder="例如：牛奶用完了 / 今天吃什么 / 每周二晚8点提醒倒垃圾" autocomplete="off" autofocus>
+  <input type="submit" value="发送">
+</form>
+<script>
+const log = document.getElementById('log');
+function add(cls, text, who) {
+  if (who) { const w = document.createElement('div'); w.className = 'who'; w.textContent = who; log.appendChild(w); }
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; log.appendChild(d);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = document.getElementById('text'); const text = t.value.trim(); if (!text) return;
+  const from = document.getElementById('from').value.trim();
+  add('me', text, from); t.value = '';
+  const r = await fetch('/mock/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from, text }) });
+  const j = await r.json();
+  (j.replies || []).forEach(x => add('bot', x));
+  if (!(j.replies || []).length) add('bot', '（无回复：可能是退订关键词）');
+});
+</script>
+</body>
+</html>

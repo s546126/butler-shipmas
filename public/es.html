@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butler — Tu hogar por mensaje</title>
+<meta name="description" content="Dile a Butler qué compraste. Te dirá cuánto queda, sugerirá cenas antes de que caduquen los alimentos y recordará a la familia cuándo sacar la basura.">
+<meta property="og:title" content="Butler — Tu hogar por mensaje">
+<meta property="og:description" content="Dile a Butler qué compraste. Te dirá cuánto queda, sugerirá cenas antes de que caduquen los alimentos y recordará a la familia cuándo sacar la basura.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://butler.vvtao.app/?lang=es">
+<link rel="canonical" href="https://butler.vvtao.app/">
+<script>
+const supported=["en","zh","es","ja","ko","ar","fr","de"];
+const url=new URL(location.href);
+let saved;
+try { saved=localStorage.getItem('butler-language') } catch {}
+const browser=(navigator.languages?.[0] || navigator.language || '').toLowerCase().split('-')[0];
+const preferred=supported.includes(saved)?saved:supported.includes(browser)?browser:'en';
+if(!supported.includes(url.searchParams.get('lang')) && preferred!==document.documentElement.lang){
+ url.searchParams.set('lang',preferred);
+ location.replace(url);
+}
+function chooseLanguage(l){
+ try { localStorage.setItem('butler-language',l) } catch {}
+ url.searchParams.set('lang',l);
+ location.assign(url);
+}
+</script>
+<style>:root {
+  --blue: #006ad7;
+  --gray: #e9e9eb;
+  --ink: #1c1c1e;
+  --muted: #6b6b70;
+  --bg: #faf8f4;
+  --gold: #875e12;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.55;
+}
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 56px 0 32px;
+}
+.badge {
+  display: inline-block;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+h1 {
+  font-size: 46px;
+  line-height: 1.08;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+h1 small {
+  display: block;
+  font-size: 22px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 10px;
+  letter-spacing: 0;
+}
+.lead {
+  font-size: 18px;
+  color: #3a3a3c;
+}
+.number {
+  display: inline-block;
+  margin: 18px 0 6px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.phone {
+  background: #fff;
+  border-radius: 36px;
+  padding: 22px 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  border: 1px solid #eee;
+}
+.phone .bar {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14.5px;
+}
+.b {
+  max-width: 86%;
+  padding: 7px 12px;
+  border-radius: 18px;
+  white-space: pre-line;
+}
+.me {
+  align-self: flex-end;
+  background: var(--blue);
+  color: #fff;
+}
+.bot {
+  align-self: flex-start;
+  background: var(--gray);
+}
+.push {
+  align-self: flex-start;
+  background: #fff7e6;
+  border: 1px solid #f1dfb5;
+}
+section {
+  padding: 28px 0;
+  border-top: 1px solid #ece9e2;
+}
+h2 {
+  font-size: 26px;
+  margin: 0 0 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #ece9e2;
+  border-radius: 16px;
+  padding: 18px;
+}
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.card p {
+  margin: 0 0 8px;
+  color: #3a3a3c;
+  font-size: 15px;
+}
+.card code,
+td code,
+.promise code {
+  background: #f2f0ea;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+td,
+th {
+  text-align: start;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0ede6;
+  vertical-align: top;
+  font-size: 15px;
+}
+th {
+  background: #f6f4ee;
+  font-size: 14px;
+}
+.promise {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.promise div {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  border: 1px solid #ece9e2;
+  font-size: 15px;
+}
+footer {
+  color: var(--muted);
+  font-size: 13px;
+  padding-top: 24px;
+}
+@media (max-width: 800px) {
+  .hero,
+  .grid,
+  .promise {
+    grid-template-columns: 1fr;
+  }
+  h1 {
+    font-size: 36px;
+  }
+}
+
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 22px;
+}
+nav .badge {
+  margin: 0;
+}
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+}
+.language-picker svg {
+  position: absolute;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.language-picker svg:first-child {
+  inset-inline-start: 13px;
+}
+.language-picker svg:last-child {
+  inset-inline-end: 12px;
+}
+.language-picker select {
+  -webkit-appearance: none;
+  appearance: none;
+  field-sizing: content;
+  text-align: center;
+  text-align-last: center;
+  line-height: 1.3;
+  padding-inline: 38px 33px;
+  border-radius: 999px;
+}
+.language-picker select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.language-picker select:active {
+  background: #e7f2ff;
+}
+.card p {
+  margin-bottom: 12px;
+}
+.card code {
+  font: inherit;
+  font-size: 14px;
+  line-height: 2;
+}
+.hero > * {
+  min-width: 0;
+}
+body {
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] h1,
+[dir="rtl"] .badge {
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+[dir="rtl"] .number {
+  direction: ltr;
+}
+footer {
+  line-height: 1.7;
+}
+
+/* Local kitchen trial. Leave the SMS link and example visible without JS. */
+:where(.language-picker) select,
+#trial-open,
+#trial button,
+#trial input {
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d4d4db;
+  border-radius: 12px;
+  background: white;
+  color: var(--blue);
+  min-height: 44px;
+  padding: 8px 12px;
+}
+:where(.language-picker) select,
+#trial-open,
+#trial button {
+  cursor: pointer;
+  font-weight: 600;
+}
+#trial button:disabled {
+  cursor: default;
+  color: var(--muted);
+  border-style: dashed;
+}
+#trial-form button,
+#trial-open:not([hidden]) {
+  display: block;
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+#trial-open:not([hidden]) {
+  font-size: 18px;
+  padding: 14px 22px;
+  border-radius: 14px;
+}
+#trial-open:not([hidden]) + .number {
+  font-size: 18px;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: 8px;
+  padding: 12px 0;
+}
+#trial {
+  color: var(--ink);
+  background: #fff;
+  border: 0;
+  border-radius: 26px;
+  width: min(94vw, 510px);
+  max-height: 94dvh;
+  padding: clamp(14px, 4vw, 24px);
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 64px #0003;
+}
+#trial::backdrop {
+  background: #15182688;
+}
+.trial-top,
+.trial-choices,
+#trial-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trial-top h2 {
+  flex: 1;
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 0;
+}
+#trial .trial-top button {
+  border: none;
+  padding: 6px;
+}
+#trial #trial-close {
+  font-size: 24px;
+  line-height: 1;
+  background: var(--gray);
+  color: var(--ink);
+  width: 44px;
+  border-radius: 50%;
+}
+#trial-local {
+  font-size: 14px;
+  margin: 4px 0 14px;
+  color: var(--muted);
+}
+.trial-stats {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  background: var(--bg);
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#trial-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: clamp(130px, 27dvh, 260px);
+  margin-block: 14px;
+  padding-inline: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.trial-choices {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+#trial .trial-choices button {
+  padding-inline: 10px;
+  font-size: 14px;
+  line-height: 1.3;
+  border-radius: 22px;
+  text-align: start;
+}
+#trial input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .language-picker select:hover {
+    border-color: var(--blue);
+    background: #f4f9ff;
+  }
+  #trial button:not([disabled]):hover,
+  #trial-open:hover {
+    filter: brightness(0.94);
+  }
+}
+</style>
+</head><body><main>
+<nav><span class="badge">Butler</span>
+<span class="language-picker">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+<select aria-label="Idioma" onchange="chooseLanguage(this.value)"><option lang="en" dir="auto" value="en">English</option><option lang="zh" dir="auto" value="zh">中文</option><option lang="es" dir="auto" value="es" selected>Español</option><option lang="ja" dir="auto" value="ja">日本語</option><option lang="ko" dir="auto" value="ko">한국어</option><option lang="ar" dir="auto" value="ar">العربية</option><option lang="fr" dir="auto" value="fr">Français</option><option lang="de" dir="auto" value="de">Deutsch</option></select>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+</span></nav>
+<div class="hero"><div><h1>Tu casa al día con un mensaje.</h1><p class="lead">Dile a Butler qué compraste. Te dirá cuánto queda, sugerirá cenas antes de que caduquen los alimentos y recordará a la familia cuándo sacar la basura.</p>
+<button id="trial-open" aria-haspopup="dialog" hidden>Prueba Butler sin teléfono</button>
+<a dir="ltr" class="number" href="sms:+12054909563">+1 (205) 490-9563</a>
+<div class="note">Envía «hola» para empezar. Beta privada para 20 números registrados. Envía STOP para darte de baja.</div></div>
+<div class="phone" role="group" aria-label="Ejemplo de conversación"><div class="bar">Ejemplo de conversación</div><div class="chat"><div class="b me">Compré 12 huevos y 3 tomates</div>
+<div class="b bot">Anotado ✅ huevos +12, tomates +3</div>
+<div class="b me">Usé 4 huevos</div>
+<div class="b bot">Quedan 8 huevos. A este ritmo durarán unos 2 días.</div>
+<div class="b me">Recuérdame mañana a las 20:00 sacar la basura</div>
+<div class="b bot">⏰ Mañana a las 20:00: sacar la basura. Responde «hecho» al terminar.</div>
+<div class="b push">☀️ Resumen matinal: esta noche, huevos con tomate. Queda poca leche, ya está en la lista.</div>
+<div class="b me">Hacer pedido</div>
+<div class="b bot">🛒 Abre el enlace de la leche para elegir tienda y pagar.</div></div></div></div>
+<section><h2>Qué hace Butler</h2><div class="grid">
+<div class="card"><h3>🥚 Despensa y consumo</h3><p>Registra compras y consumo para calcular cuánto durarán tus reservas.</p><code>Compré 12 huevos y 3 tomates</code></div>
+<div class="card"><h3>🛒 Compras</h3><p>Comparte la lista y compra en Instacart, DoorDash o Uber Eats. Tú eliges y pagas.</p><code>Necesito leche</code></div>
+<div class="card"><h3>🍳 Menú diario</h3><p>Aprovecha los alimentos antes de que caduquen. Planifica siete cenas y compra solo lo que falta.</p><code>¿Qué hay para cenar?</code></div>
+<div class="card"><h3>🥡 Comida a domicilio</h3><p>¿Qué pedir para cenar? Recibe tres sugerencias.</p><code>Pedir comida</code></div>
+<div class="card"><h3>⏰ Recordatorios</h3><p>Programa avisos únicos o periódicos para facturas, filtros y tareas.</p><code>Recuérdame mañana a las 20:00 sacar la basura</code></div>
+<div class="card"><h3>👪 Un solo hogar</h3><p>Toda la familia escribe al mismo número y comparte despensa, listas, menús y avisos.</p><code>Código familiar</code></div>
+</div></section>
+<section><h2>Mensajes de ejemplo</h2><table>
+<tr><th scope="row">Despensa y consumo</th><td><bdi>Compré 12 huevos y 3 tomates</bdi> · <bdi>Usé 4 huevos</bdi> · <bdi>¿Qué tenemos en casa?</bdi> · <bdi>Se acabó la leche</bdi> · <bdi>¿Cuánto duran los huevos?</bdi></td></tr>
+<tr><th scope="row">Compras</th><td><bdi>Necesito leche</bdi> · <bdi>Lista de compras</bdi> · <bdi>Hacer pedido</bdi></td></tr>
+<tr><th scope="row">Menú diario</th><td><bdi>¿Qué hay para cenar?</bdi> · <bdi>Otra opción</bdi> · <bdi>Menú semanal</bdi> · <bdi>Compras de la semana</bdi></td></tr>
+<tr><th scope="row">Comida a domicilio</th><td><bdi>Pedir comida</bdi></td></tr>
+<tr><th scope="row">Recordatorios</th><td><bdi>Recuérdame mañana a las 20:00 sacar la basura</bdi> · <bdi>Recordatorios</bdi> · <bdi>Hecho</bdi> · <bdi>Cancelar recordatorio 2</bdi> · <bdi>Desactivar resumen</bdi> · <bdi>Activar resumen</bdi></td></tr>
+<tr><th scope="row">Un solo hogar</th><td><bdi>Código familiar</bdi> · <bdi>Unirse ABC123</bdi> · <bdi>Ayuda</bdi></td></tr>
+</table></section>
+<footer>Butler no compra ni paga por ti. Recibes como máximo un resumen diario si sigues activo. Guardamos mensajes y datos del hogar para responder a tu familia.</footer>
+</main>
+<dialog id="trial" aria-labelledby="trial-title" aria-describedby="trial-local">
+<div class="trial-top">
+<h2 id="trial-title" tabindex="-1" autofocus>Cocina de prueba</h2>
+<button id="trial-reset">Reiniciar</button>
+<button id="trial-close" aria-label="Cerrar">×</button>
+</div>
+<p id="trial-local">Solo en esta pestaña. No se envían ni guardan mensajes.</p>
+<div class="trial-stats">
+<div>🏠 En casa: <b id="trial-stock"></b></div>
+<div>🛒 Lista de compras: <b id="trial-list"></b></div>
+</div>
+<div id="trial-log" role="log" tabindex="0" aria-label="Cocina de prueba"></div>
+<div class="trial-choices"><button id="trial-buy">Compré 12 huevos y 3 tomates</button>
+<button id="trial-use">Usé 4 huevos</button>
+<button id="trial-out">Se acabó la leche</button>
+<button id="trial-inventory">¿Qué tenemos en casa?</button>
+<button id="trial-shopping">Lista de compras</button></div>
+<form id="trial-form" autocomplete="off">
+<input id="trial-input" type="text" maxlength="120" placeholder="Compré 12 huevos y 3 tomates" aria-label="Toca un mensaje o escribe uno de los ejemplos con otras cantidades.">
+<button>Probar</button>
+</form></dialog>
+<script>
+(function mountTrial(t, create) {
+  const byId = (id) => document.getElementById(id);
+  const dialog = byId("trial");
+  if (typeof dialog.showModal !== "function") return;
+  const log = byId("trial-log");
+  const input = byId("trial-input");
+  const open = byId("trial-open");
+  let model;
+  function bubble(text, side) {
+    const row = document.createElement("div");
+    row.className = "b " + side;
+    row.dir = "auto";
+    row.textContent = text;
+    log.append(row);
+    if (log.childElementCount > 24) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function refresh() {
+    byId("trial-stock").textContent = model.stock() || "—";
+    byId("trial-list").textContent = model.groceries() || "—";
+    byId("trial-use").disabled = !model.canUse();
+    input.value = "";
+  }
+  function reset() {
+    model = create(t);
+    log.replaceChildren();
+    bubble(t.hint, "bot");
+    refresh();
+  }
+  function send(text) {
+    if (!text.trim()) return;
+    bubble(text.trim(), "me");
+    bubble(model.reply(text), "bot");
+    refresh();
+  }
+  for (const [key, text] of Object.entries(t.examples))
+    byId("trial-" + key).onclick = () => send(text);
+  byId("trial-reset").onclick = reset;
+  byId("trial-close").onclick = () => dialog.close();
+  byId("trial-form").onsubmit = (event) => {
+    event.preventDefault();
+    send(input.value);
+  };
+  open.onclick = () => {
+    dialog.showModal();
+    log.scrollTop = log.scrollHeight;
+  };
+  reset();
+  open.hidden = false;
+  if (location.hash === "#try") open.click();
+})({"try":"Prueba Butler sin teléfono","title":"Cocina de prueba","local":"Solo en esta pestaña. No se envían ni guardan mensajes.","hint":"Toca un mensaje o escribe uno de los ejemplos con otras cantidades.","reset":"Reiniciar","close":"Cerrar","run":"Probar","bought":"Anotado ✅ {items}","bought_crossed":"Quitado de la lista: {items}","used":"Usado: {items}","used_out_tail":" · Añadido a la lista: {items}","list_head":"🛒 Lista de compras:","list_empty":"La lista está vacía.","inv_empty":"La despensa está vacía. Prueba «compré 12 huevos».","inv_head":"🏠 En casa:","restock_soon":"Podrían agotarse en dos días. Conviene reponer: {items}.","singlePurchases":[],"examples":{"buy":"Compré 12 huevos y 3 tomates","use":"Usé 4 huevos","out":"Se acabó la leche","inventory":"¿Qué tenemos en casa?","shopping":"Lista de compras"},"names":["huevos","tomates","leche"]}, function kitchen(t, pantry = { eggs: 0, tomatoes: 0, used: 0 }, list = new Set()) {
+  const [egg, tomato, milk] = t.names;
+  const normalize = (s) => s.normalize("NFKC").toLowerCase()
+    .replace(/[٠-٩]/gu, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[’']/g, "'").replace(/(\d)\s+(?=\d)/g, "$1_")
+    .replace(/\s+/g, "").replace(/[?？!！。.]$/, "");
+  const pattern = (s) => normalize(s).replace(/[0-9]+/g, "#");
+  const format = (key, items) => t[key].replace("{items}", items);
+  const stock = () => [
+    pantry.eggs && egg + " × " + pantry.eggs, pantry.tomatoes && tomato + " × " + pantry.tomatoes,
+  ].filter(Boolean).join(" · ");
+  const groceries = () => [...list].join(" · ");
+  function reply(input) {
+    const command = Object.keys(t.examples).find(
+      (key) => pattern(t.examples[key]) === pattern(input),
+    );
+    const quantity = normalize(input).match(/[0-9]+/g)?.map(Number) ?? [];
+    if (
+      normalize(input).includes("#") ||
+      quantity.some((n) => n < 1 || n > 999) ||
+      (command === "buy" && quantity.length !== 2)
+    ) return t.hint;
+    // Support separate batches without forcing an unrelated second purchase.
+    if (!command && quantity.length === 1) {
+      const match = t.singlePurchases.findIndex((phrases) =>
+        phrases.some((phrase) => pattern(phrase) === pattern(input)),
+      );
+      if (match >= 0) {
+        const eggs = match === 0;
+        const name = eggs ? egg : tomato;
+        pantry[eggs ? "eggs" : "tomatoes"] += quantity[0];
+        return format("bought", name + " +" + quantity[0]) +
+          (list.delete(name) ? "\n" + format("bought_crossed", name) : "");
+      }
+    }
+    if (command === "buy") {
+      pantry.eggs += quantity[0];
+      pantry.tomatoes += quantity[1];
+      const added = egg + " +" + quantity[0] + " · " + tomato + " +" + quantity[1];
+      const crossed = [egg, tomato].filter((name) => list.delete(name));
+      return format("bought", added) +
+        (crossed.length ? "\n" + format("bought_crossed", crossed.join(" · ")) : "");
+    }
+    if (command === "use") {
+      if (!pantry.eggs) return t.examples.buy;
+      if (quantity.length !== 1 || quantity[0] > pantry.eggs) return t.inv_head + " " + stock();
+      pantry.eggs -= quantity[0];
+      pantry.used += quantity[0];
+      const result = format("used", egg + " −" + quantity[0]);
+      if (!pantry.eggs) {
+        list.add(egg);
+        return result + format("used_out_tail", egg);
+      }
+      // A demo represents one day's activity. Match pantry.ts's two-day hint.
+      return result + (pantry.eggs <= pantry.used * 2 ? "\n" + format("restock_soon", egg) : "");
+    }
+    if (command === "inventory") return stock() ? t.inv_head + " " + stock() : t.inv_empty;
+    if (command === "out") list.add(milk);
+    if (command === "shopping" || command === "out")
+      return list.size ? t.list_head + " " + groceries() : t.list_empty;
+    return t.hint;
+  }
+  return { reply, stock, groceries, canUse: () => pantry.eggs > 0 };
+});
+</script>
+</body></html>

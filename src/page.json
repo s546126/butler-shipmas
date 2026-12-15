@@ -1,0 +1,482 @@
+{
+  "language": {
+    "en": "Language",
+    "zh": "语言",
+    "es": "Idioma",
+    "ja": "言語",
+    "ko": "언어",
+    "ar": "اللغة",
+    "fr": "Langue",
+    "de": "Sprache"
+  },
+  "title": {
+    "en": "Butler — Your household by text",
+    "zh": "家庭管家 · 短信助手",
+    "es": "Butler — Tu hogar por mensaje",
+    "ja": "Butler — メッセージで家事を管理",
+    "ko": "Butler — 문자로 관리하는 우리 집",
+    "ar": "Butler — إدارة المنزل بالرسائل",
+    "fr": "Butler — La maison par SMS",
+    "de": "Butler — Dein Haushalt per SMS"
+  },
+  "heading": {
+    "en": "Your household, handled by text.",
+    "zh": "发条短信，管好家里的事。",
+    "es": "Tu casa al día con un mensaje.",
+    "ja": "家のことは、メッセージひとつで。",
+    "ko": "문자 한 통으로 집안일을 챙겨요.",
+    "ar": "أدر شؤون بيتك برسالة واحدة.",
+    "fr": "Gérez la maison par SMS.",
+    "de": "Dein Haushalt, eine SMS entfernt."
+  },
+  "lead": {
+    "en": "Tell Butler what you bought. It tracks what’s left, suggests dinner before ingredients spoil, and reminds the family when it’s time to take out the trash.",
+    "zh": "买了什么，发条短信就能记下。管家会算出家里还剩多少，用快过期的食材安排晚餐，到点提醒全家倒垃圾。",
+    "es": "Dile a Butler qué compraste. Te dirá cuánto queda, sugerirá cenas antes de que caduquen los alimentos y recordará a la familia cuándo sacar la basura.",
+    "ja": "買ったものを送るだけ。在庫を記録し、食材が傷む前に夕食を提案。ゴミ出しの時間も家族にお知らせします。",
+    "ko": "무엇을 샀는지 알려 주세요. 남은 양을 기록하고 재료가 상하기 전에 저녁 메뉴를 추천해요. 쓰레기 버릴 시간도 가족에게 알려 드려요.",
+    "ar": "أخبرنا بما اشتريت لنتابع ما تبقى، ونقترح عشاءً قبل أن تفسد المكونات، ونذكّر العائلة بموعد إخراج القمامة.",
+    "fr": "Indiquez vos achats à Butler. Il suit les réserves, propose un dîner avant que les aliments ne se gâtent et rappelle à la famille de sortir les poubelles.",
+    "de": "Sag Butler, was du gekauft hast. Du erfährst, was noch da ist, bekommst Rezeptideen, bevor Lebensmittel verderben, und die Familie wird ans Müllrausbringen erinnert."
+  },
+  "note": {
+    "en": "Text “hi” to start. Private beta: join the tester list first (20 people max). Text STOP to opt out.",
+    "zh": "发送「你好」开始。内测限 20 人，号码需先加入测试名单。随时发送「退订」停止接收。",
+    "es": "Envía «hola» para empezar. Beta privada para 20 números registrados. Envía STOP para darte de baja.",
+    "ja": "「こんにちは」と送って開始。事前登録した20名限定のテストです。配信停止は「停止」と送信してください。",
+    "ko": "‘안녕하세요’를 보내 시작하세요. 비공개 테스트는 사전 등록된 20명까지 가능해요. ‘수신거부’를 보내면 중단돼요.",
+    "ar": "أرسل «مرحبا» للبدء. التجربة الخاصة متاحة لعشرين رقمًا مسجلًا مسبقًا. أرسل «إلغاء الاشتراك» للتوقف.",
+    "fr": "Envoyez « bonjour » pour commencer. Bêta privée réservée à 20 numéros inscrits. Envoyez STOP pour vous désabonner.",
+    "de": "Sende „Hallo“ zum Start. Geschlossener Test für 20 vorab registrierte Nummern. Mit STOP meldest du dich ab."
+  },
+  "chat": {
+    "en": "Example conversation",
+    "zh": "短信对话示例",
+    "es": "Ejemplo de conversación",
+    "ja": "会話の例",
+    "ko": "문자 대화 예시",
+    "ar": "مثال على المحادثة",
+    "fr": "Exemple de conversation",
+    "de": "Beispielchat"
+  },
+  "buy": {
+    "en": "Bought 12 eggs and 3 tomatoes",
+    "zh": "买了12个鸡蛋和3个番茄",
+    "es": "Compré 12 huevos y 3 tomates",
+    "ja": "卵12個とトマト3個を買った",
+    "ko": "달걀 12개와 토마토 3개 샀어",
+    "ar": "اشتريت 12 بيضة و3 حبات طماطم",
+    "fr": "J’ai acheté 12 œufs et 3 tomates",
+    "de": "Ich habe 12 Eier und 3 Tomaten gekauft"
+  },
+  "bought": {
+    "en": "Added ✅ eggs +12, tomatoes +3",
+    "zh": "收到 ✅ 鸡蛋 +12，番茄 +3",
+    "es": "Anotado ✅ huevos +12, tomates +3",
+    "ja": "記録しました ✅ 卵 +12、トマト +3",
+    "ko": "기록했어요 ✅ 달걀 +12, 토마토 +3",
+    "ar": "تمت الإضافة ✅ 12 بيضة و3 حبات طماطم",
+    "fr": "Noté ✅ œufs +12, tomates +3",
+    "de": "Eingetragen ✅ Eier +12, Tomaten +3"
+  },
+  "use": {
+    "en": "Used 4 eggs",
+    "zh": "用了4个鸡蛋",
+    "es": "Usé 4 huevos",
+    "ja": "卵を4個使った",
+    "ko": "달걀 4개 썼어",
+    "ar": "استخدمت 4 بيضات",
+    "fr": "J’ai utilisé 4 œufs",
+    "de": "Ich habe 4 Eier verbraucht"
+  },
+  "used": {
+    "en": "8 eggs left. About 2 days at this rate.",
+    "zh": "剩 8 个鸡蛋，按最近用量还能吃约2天。",
+    "es": "Quedan 8 huevos. A este ritmo durarán unos 2 días.",
+    "ja": "卵は残り8個です。このペースならあと約2日分です。",
+    "ko": "달걀이 8개 남았어요. 이대로라면 약 이틀 분량이에요.",
+    "ar": "تبقت 8 بيضات تكفي ليومين تقريبًا بهذا المعدل.",
+    "fr": "Il reste 8 œufs, soit environ 2 jours à ce rythme.",
+    "de": "Noch 8 Eier. Bei diesem Verbrauch reichen sie etwa 2 Tage."
+  },
+  "remind": {
+    "en": "Remind me tomorrow at 8pm to take out the trash",
+    "zh": "明晚8点提醒倒垃圾",
+    "es": "Recuérdame mañana a las 20:00 sacar la basura",
+    "ja": "明日20時にゴミ出しをリマインドして",
+    "ko": "내일 20시에 쓰레기 버리기 알려줘",
+    "ar": "ذكرني غدا الساعة 20:00 بإخراج القمامة",
+    "fr": "Rappelle-moi demain à 20h de sortir les poubelles",
+    "de": "Erinnere mich morgen um 20 Uhr an den Müll"
+  },
+  "set": {
+    "en": "⏰ Tomorrow at 20:00: take out the trash. Reply “done” when finished.",
+    "zh": "⏰ 明天 20:00 提醒倒垃圾。做完回「好了」。",
+    "es": "⏰ Mañana a las 20:00: sacar la basura. Responde «hecho» al terminar.",
+    "ja": "⏰ 明日20時にゴミ出しをお知らせします。終わったら「完了」と返信してください。",
+    "ko": "⏰ 내일 20시에 쓰레기 버리기를 알려 드릴게요. 끝나면 ‘완료’라고 보내세요.",
+    "ar": "⏰ غدًا الساعة 20:00: إخراج القمامة. أرسل «تم» عند الانتهاء.",
+    "fr": "⏰ Demain à 20 h : sortir les poubelles. Répondez « fait » une fois terminé.",
+    "de": "⏰ Morgen um 20 Uhr: Müll rausbringen. Antworte danach mit „erledigt“."
+  },
+  "brief": {
+    "en": "☀️ Morning briefing: tomato and egg stir-fry tonight. Milk is running low, so it’s on the list.",
+    "zh": "☀️ 家庭早报：今天吃番茄炒蛋。牛奶快用完了，已加入采购清单。",
+    "es": "☀️ Resumen matinal: esta noche, huevos con tomate. Queda poca leche, ya está en la lista.",
+    "ja": "☀️ 朝のお知らせ：今夜はトマトと卵の炒め物。牛乳が残り少ないのでリストに追加しました。",
+    "ko": "☀️ 아침 소식: 오늘 저녁은 토마토 달걀볶음이에요. 우유가 얼마 안 남아 장보기 목록에 추가했어요.",
+    "ar": "☀️ ملخص الصباح: عشاء اليوم بيض بالطماطم. أوشك الحليب على النفاد فأضفناه إلى القائمة.",
+    "fr": "☀️ Bulletin du matin : ce soir, œufs sautés aux tomates. Le lait va manquer, il est sur la liste.",
+    "de": "☀️ Morgenbericht: Heute gibt es Eier mit Tomaten. Die Milch wird knapp und steht auf der Liste."
+  },
+  "order": {
+    "en": "Order",
+    "zh": "下单",
+    "es": "Hacer pedido",
+    "ja": "注文",
+    "ko": "주문",
+    "ar": "اطلب المشتريات",
+    "fr": "Commander",
+    "de": "Bestellen"
+  },
+  "ordered": {
+    "en": "🛒 Open the milk link to choose a store and check out.",
+    "zh": "🛒 点开牛奶的购买链接，自行选店结账。",
+    "es": "🛒 Abre el enlace de la leche para elegir tienda y pagar.",
+    "ja": "🛒 牛乳のリンクからお店を選び、ご自身でお支払いください。",
+    "ko": "🛒 우유 링크를 열어 매장을 고르고 직접 결제하세요.",
+    "ar": "🛒 افتح رابط الحليب لاختيار المتجر وإتمام الدفع بنفسك.",
+    "fr": "🛒 Ouvrez le lien du lait pour choisir un magasin et régler vos achats.",
+    "de": "🛒 Öffne den Link zur Milch, wähle einen Laden und bezahle selbst."
+  },
+  "features": {
+    "en": "What Butler does",
+    "zh": "管家能做什么",
+    "es": "Qué hace Butler",
+    "ja": "できること",
+    "ko": "이런 일을 도와드려요",
+    "ar": "كيف نساعدك",
+    "fr": "Les services de Butler",
+    "de": "Das kann Butler"
+  },
+  "pantry": {
+    "en": "Pantry & usage",
+    "zh": "库存与消耗",
+    "es": "Despensa y consumo",
+    "ja": "在庫と消費量",
+    "ko": "재고와 소비량",
+    "ar": "المخزون والاستهلاك",
+    "fr": "Provisions et consommation",
+    "de": "Vorrat und Verbrauch"
+  },
+  "pantryInfo": {
+    "en": "Track what you buy and use. Estimate days left from past habits.",
+    "zh": "记录买入和用量，按平时的消耗速度估算还能用几天。",
+    "es": "Registra compras y consumo para calcular cuánto durarán tus reservas.",
+    "ja": "買った量と使った量から、あと何日分あるかを予測します。",
+    "ko": "구매량과 사용량을 기록해 며칠 더 쓸 수 있는지 계산해요.",
+    "ar": "سجّل مشترياتك واستهلاكك لمعرفة عدد الأيام المتبقية.",
+    "fr": "Suivez vos achats et estimez combien de jours dureront vos réserves.",
+    "de": "Erfasse Einkäufe und Verbrauch und erfahre, wie lange dein Vorrat reicht."
+  },
+  "groceries": {
+    "en": "Groceries",
+    "zh": "买菜",
+    "es": "Compras",
+    "ja": "買い物",
+    "ko": "장보기",
+    "ar": "المشتريات",
+    "fr": "Courses",
+    "de": "Einkauf"
+  },
+  "groceryInfo": {
+    "en": "Shop from a shared list with Instacart, DoorDash or Uber Eats. You choose the store and pay.",
+    "zh": "全家共用清单，可在 Instacart、DoorDash 或 Uber Eats 自行选店结账。",
+    "es": "Comparte la lista y compra en Instacart, DoorDash o Uber Eats. Tú eliges y pagas.",
+    "ja": "共有リストから Instacart、DoorDash、Uber Eats でお店を選び、ご自身で決済します。",
+    "ko": "공유 목록으로 Instacart, DoorDash, Uber Eats에서 매장을 골라 직접 결제하세요.",
+    "ar": "تسوّق من القائمة المشتركة عبر Instacart أو DoorDash أو Uber Eats. أنت تختار وتدفع.",
+    "fr": "Partagez la liste et faites vos courses sur Instacart, DoorDash ou Uber Eats. Vous choisissez et payez.",
+    "de": "Nutze die gemeinsame Liste bei Instacart, DoorDash oder Uber Eats. Du wählst und bezahlst selbst."
+  },
+  "meal": {
+    "en": "Daily menu",
+    "zh": "每日菜单",
+    "es": "Menú diario",
+    "ja": "毎日の献立",
+    "ko": "오늘의 메뉴",
+    "ar": "قائمة اليوم",
+    "fr": "Menu du jour",
+    "de": "Tagesmenü"
+  },
+  "mealInfo": {
+    "en": "Use food before it spoils. Plan a week of dinners and shop only for missing ingredients.",
+    "zh": "优先用快过期的食材。安排一周晚餐，缺什么就补什么。",
+    "es": "Aprovecha los alimentos antes de que caduquen. Planifica siete cenas y compra solo lo que falta.",
+    "ja": "期限の近い食材を優先。1週間の夕食を決めて足りないものだけ買えます。",
+    "ko": "유통기한이 임박한 재료부터 쓰고 일주일 저녁을 짜서 부족한 것만 사세요.",
+    "ar": "استخدم الطعام قبل تلفه. خطط لعشاء الأسبوع واشترِ ما ينقصك فقط.",
+    "fr": "Utilisez les aliments avant leur péremption. Planifiez sept dîners et achetez seulement ce qui manque.",
+    "de": "Verbrauche zuerst, was bald abläuft. Plane sieben Abendessen und kaufe nur, was fehlt."
+  },
+  "delivery": {
+    "en": "Takeout",
+    "zh": "外卖",
+    "es": "Comida a domicilio",
+    "ja": "出前",
+    "ko": "배달 음식",
+    "ar": "توصيل الطعام",
+    "fr": "Livraison de repas",
+    "de": "Essen bestellen"
+  },
+  "deliveryInfo": {
+    "en": "Not sure what to order? Get three ideas for dinner.",
+    "zh": "今晚点什么？让管家推荐三道菜。",
+    "es": "¿Qué pedir para cenar? Recibe tres sugerencias.",
+    "ja": "今夜の注文に迷ったら、おすすめの料理を3品ご紹介します。",
+    "ko": "오늘 저녁엔 뭘 시킬까요? 메뉴 세 가지를 추천해 드려요.",
+    "ar": "ماذا تطلب للعشاء؟ احصل على ثلاثة اقتراحات.",
+    "fr": "Que commander ce soir ? Découvrez trois idées de plats.",
+    "de": "Was möchtest du heute bestellen? Hol dir drei Ideen fürs Abendessen."
+  },
+  "chores": {
+    "en": "Reminders",
+    "zh": "琐事提醒",
+    "es": "Recordatorios",
+    "ja": "リマインダー",
+    "ko": "알림",
+    "ar": "التذكيرات",
+    "fr": "Rappels",
+    "de": "Erinnerungen"
+  },
+  "choresInfo": {
+    "en": "Set one-time or recurring reminders for bills, filters and chores.",
+    "zh": "交账单、换滤芯、做家务，都能设一次或循环提醒。",
+    "es": "Programa avisos únicos o periódicos para facturas, filtros y tareas.",
+    "ja": "支払いやフィルター交換などを単発でも繰り返しでもお知らせします。",
+    "ko": "요금 납부, 필터 교체 등 집안일에 일회성 또는 반복 알림을 설정하세요.",
+    "ar": "حدد تذكيرات لمرة واحدة أو متكررة للفواتير وتغيير الفلاتر والأعمال المنزلية.",
+    "fr": "Programmez des rappels ponctuels ou récurrents pour les factures, les filtres et les tâches ménagères.",
+    "de": "Lege einmalige oder regelmäßige Erinnerungen für Rechnungen, Filterwechsel und Hausarbeit fest."
+  },
+  "family": {
+    "en": "One household",
+    "zh": "全家共享",
+    "es": "Un solo hogar",
+    "ja": "家族で共有",
+    "ko": "가족 공유",
+    "ar": "بيت واحد",
+    "fr": "Toute la famille",
+    "de": "Ein Haushalt"
+  },
+  "familyInfo": {
+    "en": "Everyone texts the same number to share stock, lists, menus and reminders.",
+    "zh": "全家发到同一个号码，共用库存、清单、菜单和提醒。",
+    "es": "Toda la familia escribe al mismo número y comparte despensa, listas, menús y avisos.",
+    "ja": "家族全員が同じ番号に送信し、在庫やリスト、献立、予定を共有できます。",
+    "ko": "같은 번호로 문자를 보내 재고, 목록, 식단과 알림을 공유하세요.",
+    "ar": "تراسل العائلة رقمًا واحدًا لمشاركة المخزون والقوائم والوجبات والتذكيرات.",
+    "fr": "Un seul numéro pour partager les réserves, les listes, les menus et les rappels.",
+    "de": "Alle schreiben an dieselbe Nummer und teilen Vorräte, Listen, Menüs und Erinnerungen."
+  },
+  "examples": {
+    "en": "Things to text",
+    "zh": "可以这样发",
+    "es": "Mensajes de ejemplo",
+    "ja": "メッセージ例",
+    "ko": "이렇게 보내세요",
+    "ar": "أمثلة للرسائل",
+    "fr": "Exemples de messages",
+    "de": "Beispielnachrichten"
+  },
+  "privacy": {
+    "en": "You control checkout. Butler never orders or pays. At most one briefing a day, only while active. Messages and household records are stored to answer your family.",
+    "zh": "管家不会替你下单付款。仅在近期使用时推送早报，每天最多一次。保存短信和家庭记录，用于回复家人的请求。",
+    "es": "Butler no compra ni paga por ti. Recibes como máximo un resumen diario si sigues activo. Guardamos mensajes y datos del hogar para responder a tu familia.",
+    "ja": "注文や支払いはご自身で行います。利用中のみ朝のお知らせを1日1回まで配信。ご家族への返信のためにメッセージと家庭の記録を保存します。",
+    "ko": "주문과 결제는 직접 하세요. 최근 사용한 경우에만 하루 한 번까지 아침 소식을 보내요. 가족에게 답하기 위해 문자와 가정 기록을 저장해요.",
+    "ar": "لا ننفذ الطلبات أو المدفوعات نيابة عنك. نرسل ملخصًا واحدًا يوميًا كحد أقصى للمستخدمين النشطين. نحفظ الرسائل وسجلات المنزل للرد على الأسرة.",
+    "fr": "Butler ne commande ni ne paie à votre place. Un bulletin par jour au maximum si vous êtes actif. Les messages et données du foyer sont conservés pour répondre à votre famille.",
+    "de": "Butler bestellt und bezahlt nie für dich. Aktive Nutzer erhalten höchstens einen Morgenbericht täglich. Nachrichten und Haushaltsdaten werden für Antworten an die Familie gespeichert."
+  },
+  "inventory": {
+    "en": "What do we have?",
+    "zh": "家里还有什么",
+    "es": "¿Qué tenemos en casa?",
+    "ja": "在庫を見せて",
+    "ko": "재고 보여줘",
+    "ar": "ماذا لدينا في البيت؟",
+    "fr": "Qu’est-ce qu’on a en stock ?",
+    "de": "Was haben wir zu Hause?"
+  },
+  "out": {
+    "en": "Out of milk",
+    "zh": "牛奶没了",
+    "es": "Se acabó la leche",
+    "ja": "牛乳がなくなった",
+    "ko": "우유가 다 떨어졌어",
+    "ar": "نفد الحليب",
+    "fr": "Il n’y a plus de lait",
+    "de": "Die Milch ist alle"
+  },
+  "lasts": {
+    "en": "How long will eggs last?",
+    "zh": "鸡蛋还能吃几天",
+    "es": "¿Cuánto duran los huevos?",
+    "ja": "卵はあと何日持つ？",
+    "ko": "달걀은 며칠 남았어?",
+    "ar": "كم يكفي البيض؟",
+    "fr": "Combien de temps vont durer les œufs ?",
+    "de": "Wie lange reichen die Eier?"
+  },
+  "need": {
+    "en": "Need milk",
+    "zh": "要买牛奶",
+    "es": "Necesito leche",
+    "ja": "牛乳を買いたい",
+    "ko": "우유 필요해",
+    "ar": "أحتاج حليب",
+    "fr": "Il me faut du lait",
+    "de": "Ich brauche Milch"
+  },
+  "shopping": {
+    "en": "Shopping list",
+    "zh": "采购清单",
+    "es": "Lista de compras",
+    "ja": "買い物リスト",
+    "ko": "장보기 목록",
+    "ar": "قائمة التسوق",
+    "fr": "Liste de courses",
+    "de": "Einkaufsliste"
+  },
+  "recipe": {
+    "en": "What's for dinner?",
+    "zh": "今天吃什么",
+    "es": "¿Qué hay para cenar?",
+    "ja": "今日の夕飯は？",
+    "ko": "오늘 저녁 뭐 먹지?",
+    "ar": "ماذا نأكل اليوم؟",
+    "fr": "Qu’est-ce qu’on mange ce soir ?",
+    "de": "Was gibt es zum Abendessen?"
+  },
+  "swap": {
+    "en": "Another",
+    "zh": "换一个",
+    "es": "Otra opción",
+    "ja": "別の料理",
+    "ko": "다른 메뉴",
+    "ar": "اقتراح آخر",
+    "fr": "Autre idée",
+    "de": "Etwas anderes"
+  },
+  "menu_week": {
+    "en": "Weekly menu",
+    "zh": "本周菜单",
+    "es": "Menú semanal",
+    "ja": "週間献立",
+    "ko": "주간 식단",
+    "ar": "قائمة الأسبوع",
+    "fr": "Menu de la semaine",
+    "de": "Wochenplan"
+  },
+  "plan_shop": {
+    "en": "Groceries for the week",
+    "zh": "按菜单买菜",
+    "es": "Compras de la semana",
+    "ja": "一週間の買い物",
+    "ko": "일주일 장보기",
+    "ar": "مشتريات الأسبوع",
+    "fr": "Courses de la semaine",
+    "de": "Wocheneinkauf"
+  },
+  "takeout": {
+    "en": "Order takeout",
+    "zh": "今晚点外卖",
+    "es": "Pedir comida",
+    "ja": "出前を頼みたい",
+    "ko": "배달 시켜줘",
+    "ar": "اطلب طعاما",
+    "fr": "Commander un repas",
+    "de": "Essen bestellen"
+  },
+  "remind_list": {
+    "en": "Reminders",
+    "zh": "提醒列表",
+    "es": "Recordatorios",
+    "ja": "リマインダー一覧",
+    "ko": "알림 목록",
+    "ar": "التذكيرات",
+    "fr": "Rappels",
+    "de": "Erinnerungen"
+  },
+  "remind_done": {
+    "en": "Done",
+    "zh": "好了",
+    "es": "Hecho",
+    "ja": "完了",
+    "ko": "완료",
+    "ar": "تم",
+    "fr": "Fait",
+    "de": "Erledigt"
+  },
+  "remind_cancel": {
+    "en": "Cancel reminder 2",
+    "zh": "取消提醒 2",
+    "es": "Cancelar recordatorio 2",
+    "ja": "リマインダーを削除 2",
+    "ko": "알림 취소 2",
+    "ar": "إلغاء التذكير 2",
+    "fr": "Annuler le rappel 2",
+    "de": "Erinnerung löschen 2"
+  },
+  "briefing_off": {
+    "en": "Briefing off",
+    "zh": "早报关",
+    "es": "Desactivar resumen",
+    "ja": "朝の通知オフ",
+    "ko": "아침 소식 끄기",
+    "ar": "إيقاف الملخص",
+    "fr": "Désactiver le bulletin",
+    "de": "Morgenbericht aus"
+  },
+  "briefing_on": {
+    "en": "Briefing on",
+    "zh": "早报开",
+    "es": "Activar resumen",
+    "ja": "朝の通知オン",
+    "ko": "아침 소식 켜기",
+    "ar": "تشغيل الملخص",
+    "fr": "Activer le bulletin",
+    "de": "Morgenbericht an"
+  },
+  "invite": {
+    "en": "Invite",
+    "zh": "邀请码",
+    "es": "Código familiar",
+    "ja": "招待コード",
+    "ko": "초대 코드",
+    "ar": "رمز العائلة",
+    "fr": "Code famille",
+    "de": "Familiencode"
+  },
+  "join": {
+    "en": "Join ABC123",
+    "zh": "加入 ABC123",
+    "es": "Unirse ABC123",
+    "ja": "参加 ABC123",
+    "ko": "참여 ABC123",
+    "ar": "انضم ABC123",
+    "fr": "Rejoindre ABC123",
+    "de": "Beitreten ABC123"
+  },
+  "help": {
+    "en": "Help",
+    "zh": "帮助",
+    "es": "Ayuda",
+    "ja": "ヘルプ",
+    "ko": "도움말",
+    "ar": "مساعدة",
+    "fr": "Aide",
+    "de": "Hilfe"
+  }
+}

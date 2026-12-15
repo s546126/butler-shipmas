@@ -1,0 +1,1422 @@
+{
+  "names": {
+    "milk": [
+      "牛奶",
+      "milk"
+    ],
+    "egg": [
+      "鸡蛋",
+      "eggs"
+    ],
+    "bread": [
+      "面包",
+      "bread"
+    ],
+    "rice": [
+      "大米",
+      "rice"
+    ],
+    "noodles": [
+      "面条",
+      "noodles"
+    ],
+    "pasta": [
+      "意面",
+      "pasta"
+    ],
+    "flour": [
+      "面粉",
+      "flour"
+    ],
+    "tomato": [
+      "番茄",
+      "tomatoes"
+    ],
+    "potato": [
+      "土豆",
+      "potatoes"
+    ],
+    "onion": [
+      "洋葱",
+      "onions"
+    ],
+    "garlic": [
+      "大蒜",
+      "garlic"
+    ],
+    "scallion": [
+      "葱",
+      "scallions"
+    ],
+    "carrot": [
+      "胡萝卜",
+      "carrots"
+    ],
+    "greens": [
+      "青菜",
+      "greens"
+    ],
+    "cabbage": [
+      "白菜",
+      "cabbage"
+    ],
+    "cucumber": [
+      "黄瓜",
+      "cucumbers"
+    ],
+    "pepper": [
+      "青椒",
+      "bell peppers"
+    ],
+    "mushroom": [
+      "蘑菇",
+      "mushrooms"
+    ],
+    "lettuce": [
+      "生菜",
+      "lettuce"
+    ],
+    "corn": [
+      "玉米",
+      "corn"
+    ],
+    "tofu": [
+      "豆腐",
+      "tofu"
+    ],
+    "beef": [
+      "牛肉",
+      "beef"
+    ],
+    "pork": [
+      "猪肉",
+      "pork"
+    ],
+    "chicken": [
+      "鸡肉",
+      "chicken"
+    ],
+    "bacon": [
+      "培根",
+      "bacon"
+    ],
+    "sausage": [
+      "香肠",
+      "sausages"
+    ],
+    "ham": [
+      "火腿",
+      "ham"
+    ],
+    "salmon": [
+      "三文鱼",
+      "salmon"
+    ],
+    "fish": [
+      "鱼",
+      "fish"
+    ],
+    "shrimp": [
+      "虾",
+      "shrimp"
+    ],
+    "cheese": [
+      "奶酪",
+      "cheese"
+    ],
+    "butter": [
+      "黄油",
+      "butter"
+    ],
+    "yogurt": [
+      "酸奶",
+      "yogurt"
+    ],
+    "banana": [
+      "香蕉",
+      "bananas"
+    ],
+    "apple": [
+      "苹果",
+      "apples"
+    ],
+    "orange": [
+      "橙子",
+      "oranges"
+    ],
+    "lemon": [
+      "柠檬",
+      "lemons"
+    ],
+    "avocado": [
+      "牛油果",
+      "avocados"
+    ],
+    "cereal": [
+      "麦片",
+      "cereal"
+    ],
+    "coffee": [
+      "咖啡",
+      "coffee"
+    ],
+    "tea": [
+      "茶叶",
+      "tea"
+    ],
+    "juice": [
+      "果汁",
+      "juice"
+    ],
+    "water": [
+      "饮用水",
+      "water"
+    ],
+    "beer": [
+      "啤酒",
+      "beer"
+    ],
+    "sugar": [
+      "糖",
+      "sugar"
+    ],
+    "salt": [
+      "盐",
+      "salt"
+    ],
+    "oil": [
+      "食用油",
+      "cooking oil"
+    ],
+    "soy_sauce": [
+      "酱油",
+      "soy sauce"
+    ],
+    "vinegar": [
+      "醋",
+      "vinegar"
+    ],
+    "toilet_paper": [
+      "卫生纸",
+      "toilet paper"
+    ],
+    "tissues": [
+      "纸巾",
+      "tissues"
+    ],
+    "paper_towels": [
+      "厨房纸",
+      "paper towels"
+    ],
+    "detergent": [
+      "洗衣液",
+      "laundry detergent"
+    ],
+    "dish_soap": [
+      "洗洁精",
+      "dish soap"
+    ],
+    "shampoo": [
+      "洗发水",
+      "shampoo"
+    ],
+    "toothpaste": [
+      "牙膏",
+      "toothpaste"
+    ],
+    "trash_bags": [
+      "垃圾袋",
+      "trash bags"
+    ],
+    "hand_soap": [
+      "洗手液",
+      "hand soap"
+    ]
+  },
+  "aliases": {
+    "牛奶": "milk",
+    "纯牛奶": "milk",
+    "鲜奶": "milk",
+    "milk": "milk",
+    "鸡蛋": "egg",
+    "蛋": "egg",
+    "egg": "egg",
+    "eggs": "egg",
+    "面包": "bread",
+    "吐司": "bread",
+    "bread": "bread",
+    "toast": "bread",
+    "loaf": "bread",
+    "大米": "rice",
+    "米": "rice",
+    "米饭": "rice",
+    "rice": "rice",
+    "面条": "noodles",
+    "挂面": "noodles",
+    "面": "noodles",
+    "noodle": "noodles",
+    "noodles": "noodles",
+    "ramen": "noodles",
+    "意面": "pasta",
+    "意大利面": "pasta",
+    "pasta": "pasta",
+    "spaghetti": "pasta",
+    "面粉": "flour",
+    "flour": "flour",
+    "番茄": "tomato",
+    "西红柿": "tomato",
+    "tomato": "tomato",
+    "tomatoes": "tomato",
+    "土豆": "potato",
+    "马铃薯": "potato",
+    "potato": "potato",
+    "potatoes": "potato",
+    "洋葱": "onion",
+    "onion": "onion",
+    "onions": "onion",
+    "大蒜": "garlic",
+    "蒜": "garlic",
+    "garlic": "garlic",
+    "葱": "scallion",
+    "小葱": "scallion",
+    "大葱": "scallion",
+    "scallion": "scallion",
+    "scallions": "scallion",
+    "green onion": "scallion",
+    "green onions": "scallion",
+    "胡萝卜": "carrot",
+    "carrot": "carrot",
+    "carrots": "carrot",
+    "青菜": "greens",
+    "菠菜": "greens",
+    "小白菜": "greens",
+    "油菜": "greens",
+    "greens": "greens",
+    "spinach": "greens",
+    "bok choy": "greens",
+    "白菜": "cabbage",
+    "大白菜": "cabbage",
+    "卷心菜": "cabbage",
+    "包菜": "cabbage",
+    "cabbage": "cabbage",
+    "黄瓜": "cucumber",
+    "cucumber": "cucumber",
+    "cucumbers": "cucumber",
+    "青椒": "pepper",
+    "彩椒": "pepper",
+    "辣椒": "pepper",
+    "pepper": "pepper",
+    "peppers": "pepper",
+    "bell pepper": "pepper",
+    "bell peppers": "pepper",
+    "蘑菇": "mushroom",
+    "香菇": "mushroom",
+    "mushroom": "mushroom",
+    "mushrooms": "mushroom",
+    "生菜": "lettuce",
+    "lettuce": "lettuce",
+    "玉米": "corn",
+    "corn": "corn",
+    "豆腐": "tofu",
+    "tofu": "tofu",
+    "牛肉": "beef",
+    "beef": "beef",
+    "猪肉": "pork",
+    "肉": "pork",
+    "pork": "pork",
+    "鸡肉": "chicken",
+    "鸡胸肉": "chicken",
+    "鸡腿": "chicken",
+    "鸡": "chicken",
+    "chicken": "chicken",
+    "培根": "bacon",
+    "bacon": "bacon",
+    "香肠": "sausage",
+    "火腿肠": "sausage",
+    "sausage": "sausage",
+    "sausages": "sausage",
+    "火腿": "ham",
+    "ham": "ham",
+    "三文鱼": "salmon",
+    "salmon": "salmon",
+    "鱼": "fish",
+    "fish": "fish",
+    "虾": "shrimp",
+    "虾仁": "shrimp",
+    "shrimp": "shrimp",
+    "prawns": "shrimp",
+    "奶酪": "cheese",
+    "芝士": "cheese",
+    "cheese": "cheese",
+    "黄油": "butter",
+    "butter": "butter",
+    "酸奶": "yogurt",
+    "yogurt": "yogurt",
+    "yoghurt": "yogurt",
+    "香蕉": "banana",
+    "banana": "banana",
+    "bananas": "banana",
+    "苹果": "apple",
+    "apple": "apple",
+    "apples": "apple",
+    "橙子": "orange",
+    "橘子": "orange",
+    "orange": "orange",
+    "oranges": "orange",
+    "柠檬": "lemon",
+    "lemon": "lemon",
+    "lemons": "lemon",
+    "牛油果": "avocado",
+    "avocado": "avocado",
+    "avocados": "avocado",
+    "麦片": "cereal",
+    "燕麦": "cereal",
+    "cereal": "cereal",
+    "oats": "cereal",
+    "oatmeal": "cereal",
+    "咖啡": "coffee",
+    "咖啡豆": "coffee",
+    "coffee": "coffee",
+    "茶叶": "tea",
+    "茶": "tea",
+    "tea": "tea",
+    "果汁": "juice",
+    "橙汁": "juice",
+    "juice": "juice",
+    "矿泉水": "water",
+    "饮用水": "water",
+    "水": "water",
+    "water": "water",
+    "啤酒": "beer",
+    "beer": "beer",
+    "白糖": "sugar",
+    "糖": "sugar",
+    "sugar": "sugar",
+    "盐": "salt",
+    "salt": "salt",
+    "食用油": "oil",
+    "油": "oil",
+    "oil": "oil",
+    "cooking oil": "oil",
+    "olive oil": "oil",
+    "酱油": "soy_sauce",
+    "生抽": "soy_sauce",
+    "soy sauce": "soy_sauce",
+    "醋": "vinegar",
+    "vinegar": "vinegar",
+    "卫生纸": "toilet_paper",
+    "厕纸": "toilet_paper",
+    "卷纸": "toilet_paper",
+    "toilet paper": "toilet_paper",
+    "tp": "toilet_paper",
+    "纸巾": "tissues",
+    "抽纸": "tissues",
+    "面巾纸": "tissues",
+    "tissue": "tissues",
+    "tissues": "tissues",
+    "kleenex": "tissues",
+    "厨房纸": "paper_towels",
+    "paper towel": "paper_towels",
+    "paper towels": "paper_towels",
+    "洗衣液": "detergent",
+    "洗衣粉": "detergent",
+    "detergent": "detergent",
+    "laundry detergent": "detergent",
+    "洗洁精": "dish_soap",
+    "洗碗液": "dish_soap",
+    "dish soap": "dish_soap",
+    "dishwashing liquid": "dish_soap",
+    "洗发水": "shampoo",
+    "shampoo": "shampoo",
+    "牙膏": "toothpaste",
+    "toothpaste": "toothpaste",
+    "垃圾袋": "trash_bags",
+    "trash bag": "trash_bags",
+    "trash bags": "trash_bags",
+    "garbage bags": "trash_bags",
+    "bin bags": "trash_bags",
+    "洗手液": "hand_soap",
+    "hand soap": "hand_soap",
+    "soap": "hand_soap"
+  },
+  "zhAliases": [
+    "意大利面",
+    "纯牛奶",
+    "西红柿",
+    "马铃薯",
+    "胡萝卜",
+    "小白菜",
+    "大白菜",
+    "卷心菜",
+    "鸡胸肉",
+    "火腿肠",
+    "三文鱼",
+    "牛油果",
+    "咖啡豆",
+    "矿泉水",
+    "饮用水",
+    "食用油",
+    "卫生纸",
+    "面巾纸",
+    "厨房纸",
+    "洗衣液",
+    "洗衣粉",
+    "洗洁精",
+    "洗碗液",
+    "洗发水",
+    "垃圾袋",
+    "洗手液",
+    "牛奶",
+    "鲜奶",
+    "鸡蛋",
+    "面包",
+    "吐司",
+    "大米",
+    "米饭",
+    "面条",
+    "挂面",
+    "意面",
+    "面粉",
+    "番茄",
+    "土豆",
+    "洋葱",
+    "大蒜",
+    "小葱",
+    "大葱",
+    "青菜",
+    "菠菜",
+    "油菜",
+    "白菜",
+    "包菜",
+    "黄瓜",
+    "青椒",
+    "彩椒",
+    "辣椒",
+    "蘑菇",
+    "香菇",
+    "生菜",
+    "玉米",
+    "豆腐",
+    "牛肉",
+    "猪肉",
+    "鸡肉",
+    "鸡腿",
+    "培根",
+    "香肠",
+    "火腿",
+    "虾仁",
+    "奶酪",
+    "芝士",
+    "黄油",
+    "酸奶",
+    "香蕉",
+    "苹果",
+    "橙子",
+    "橘子",
+    "柠檬",
+    "麦片",
+    "燕麦",
+    "咖啡",
+    "茶叶",
+    "果汁",
+    "橙汁",
+    "啤酒",
+    "白糖",
+    "酱油",
+    "生抽",
+    "厕纸",
+    "卷纸",
+    "纸巾",
+    "抽纸",
+    "牙膏",
+    "蛋",
+    "米",
+    "面",
+    "蒜",
+    "葱",
+    "肉",
+    "鸡",
+    "鱼",
+    "虾",
+    "茶",
+    "水",
+    "糖",
+    "盐",
+    "油",
+    "醋"
+  ],
+  "units": {
+    "打": [
+      null,
+      12
+    ],
+    "dozen": [
+      null,
+      12
+    ],
+    "dozens": [
+      null,
+      12
+    ],
+    "个": [
+      null,
+      1
+    ],
+    "只": [
+      null,
+      1
+    ],
+    "颗": [
+      null,
+      1
+    ],
+    "根": [
+      null,
+      1
+    ],
+    "条": [
+      null,
+      1
+    ],
+    "块": [
+      null,
+      1
+    ],
+    "片": [
+      null,
+      1
+    ],
+    "棵": [
+      null,
+      1
+    ],
+    "piece": [
+      null,
+      1
+    ],
+    "pieces": [
+      null,
+      1
+    ],
+    "pcs": [
+      null,
+      1
+    ],
+    "盒": [
+      "box",
+      1
+    ],
+    "box": [
+      "box",
+      1
+    ],
+    "boxes": [
+      "box",
+      1
+    ],
+    "carton": [
+      "box",
+      1
+    ],
+    "cartons": [
+      "box",
+      1
+    ],
+    "瓶": [
+      "bottle",
+      1
+    ],
+    "bottle": [
+      "bottle",
+      1
+    ],
+    "bottles": [
+      "bottle",
+      1
+    ],
+    "袋": [
+      "bag",
+      1
+    ],
+    "bag": [
+      "bag",
+      1
+    ],
+    "bags": [
+      "bag",
+      1
+    ],
+    "包": [
+      "pack",
+      1
+    ],
+    "提": [
+      "pack",
+      1
+    ],
+    "pack": [
+      "pack",
+      1
+    ],
+    "packs": [
+      "pack",
+      1
+    ],
+    "packet": [
+      "pack",
+      1
+    ],
+    "packets": [
+      "pack",
+      1
+    ],
+    "罐": [
+      "can",
+      1
+    ],
+    "can": [
+      "can",
+      1
+    ],
+    "cans": [
+      "can",
+      1
+    ],
+    "jar": [
+      "can",
+      1
+    ],
+    "jars": [
+      "can",
+      1
+    ],
+    "桶": [
+      "tub",
+      1
+    ],
+    "tub": [
+      "tub",
+      1
+    ],
+    "tubs": [
+      "tub",
+      1
+    ],
+    "箱": [
+      "case",
+      1
+    ],
+    "case": [
+      "case",
+      1
+    ],
+    "cases": [
+      "case",
+      1
+    ],
+    "卷": [
+      "roll",
+      1
+    ],
+    "roll": [
+      "roll",
+      1
+    ],
+    "rolls": [
+      "roll",
+      1
+    ],
+    "把": [
+      "bunch",
+      1
+    ],
+    "bunch": [
+      "bunch",
+      1
+    ],
+    "bunches": [
+      "bunch",
+      1
+    ],
+    "板": [
+      "tray",
+      1
+    ],
+    "tray": [
+      "tray",
+      1
+    ],
+    "trays": [
+      "tray",
+      1
+    ],
+    "loaf": [
+      "loaf",
+      1
+    ],
+    "loaves": [
+      "loaf",
+      1
+    ],
+    "head": [
+      "head",
+      1
+    ],
+    "heads": [
+      "head",
+      1
+    ],
+    "stick": [
+      "stick",
+      1
+    ],
+    "sticks": [
+      "stick",
+      1
+    ],
+    "斤": [
+      "jin",
+      1
+    ],
+    "jin": [
+      "jin",
+      1
+    ],
+    "公斤": [
+      "kg",
+      1
+    ],
+    "千克": [
+      "kg",
+      1
+    ],
+    "kg": [
+      "kg",
+      1
+    ],
+    "kgs": [
+      "kg",
+      1
+    ],
+    "克": [
+      "g",
+      1
+    ],
+    "g": [
+      "g",
+      1
+    ],
+    "grams": [
+      "g",
+      1
+    ],
+    "升": [
+      "L",
+      1
+    ],
+    "liter": [
+      "L",
+      1
+    ],
+    "liters": [
+      "L",
+      1
+    ],
+    "litre": [
+      "L",
+      1
+    ],
+    "litres": [
+      "L",
+      1
+    ],
+    "l": [
+      "L",
+      1
+    ],
+    "lb": [
+      "lb",
+      1
+    ],
+    "lbs": [
+      "lb",
+      1
+    ],
+    "pound": [
+      "lb",
+      1
+    ],
+    "pounds": [
+      "lb",
+      1
+    ],
+    "gallon": [
+      "gallon",
+      1
+    ],
+    "gallons": [
+      "gallon",
+      1
+    ]
+  },
+  "labels": {
+    "box": [
+      "盒",
+      "box"
+    ],
+    "bottle": [
+      "瓶",
+      "bottle"
+    ],
+    "bag": [
+      "袋",
+      "bag"
+    ],
+    "pack": [
+      "包",
+      "pack"
+    ],
+    "can": [
+      "罐",
+      "can"
+    ],
+    "tub": [
+      "桶",
+      "tub"
+    ],
+    "case": [
+      "箱",
+      "case"
+    ],
+    "roll": [
+      "卷",
+      "roll"
+    ],
+    "bunch": [
+      "把",
+      "bunch"
+    ],
+    "tray": [
+      "板",
+      "tray"
+    ],
+    "loaf": [
+      "条",
+      "loaf"
+    ],
+    "head": [
+      "颗",
+      "head"
+    ],
+    "stick": [
+      "根",
+      "stick"
+    ],
+    "jin": [
+      "斤",
+      "jin"
+    ],
+    "kg": [
+      "公斤",
+      "kg"
+    ],
+    "g": [
+      "克",
+      "g"
+    ],
+    "L": [
+      "升",
+      "L"
+    ],
+    "lb": [
+      "磅",
+      "lb"
+    ],
+    "gallon": [
+      "加仑",
+      "gallon"
+    ]
+  },
+  "recipes": {
+    "tomato_egg": [
+      "番茄炒蛋",
+      "tomato & egg stir-fry",
+      {
+        "tomato": 2,
+        "egg": 3
+      }
+    ],
+    "egg_fried_rice": [
+      "蛋炒饭",
+      "egg fried rice",
+      {
+        "rice": null,
+        "egg": 2,
+        "scallion": null
+      }
+    ],
+    "tomato_egg_noodles": [
+      "西红柿鸡蛋面",
+      "tomato egg noodles",
+      {
+        "noodles": null,
+        "tomato": 2,
+        "egg": 2
+      }
+    ],
+    "beef_potato_stew": [
+      "土豆炖牛肉",
+      "beef & potato stew",
+      {
+        "beef": null,
+        "potato": 3,
+        "onion": 1
+      }
+    ],
+    "beef_onion": [
+      "洋葱炒牛肉",
+      "beef & onion stir-fry",
+      {
+        "beef": null,
+        "onion": 1
+      }
+    ],
+    "pepper_pork": [
+      "青椒肉丝",
+      "pepper pork stir-fry",
+      {
+        "pork": null,
+        "pepper": 2
+      }
+    ],
+    "mushroom_pork": [
+      "蘑菇炒肉片",
+      "mushroom pork stir-fry",
+      {
+        "pork": null,
+        "mushroom": null
+      }
+    ],
+    "mapo_tofu": [
+      "麻婆豆腐",
+      "mapo tofu",
+      {
+        "tofu": 1,
+        "pork": null
+      }
+    ],
+    "chicken_cucumber": [
+      "黄瓜炒鸡丁",
+      "chicken & cucumber stir-fry",
+      {
+        "chicken": null,
+        "cucumber": 1
+      }
+    ],
+    "chicken_fried_rice": [
+      "鸡肉炒饭",
+      "chicken fried rice",
+      {
+        "chicken": null,
+        "rice": null,
+        "egg": 2
+      }
+    ],
+    "garlic_greens": [
+      "蒜蓉炒青菜",
+      "garlic greens",
+      {
+        "greens": null,
+        "garlic": null
+      }
+    ],
+    "shredded_potato": [
+      "酸辣土豆丝",
+      "spicy shredded potatoes",
+      {
+        "potato": 2
+      }
+    ],
+    "fried_noodles": [
+      "炒面",
+      "stir-fried noodles",
+      {
+        "noodles": null,
+        "greens": null,
+        "egg": 1
+      }
+    ],
+    "french_toast": [
+      "法式吐司",
+      "French toast",
+      {
+        "bread": null,
+        "egg": 2,
+        "milk": null
+      }
+    ],
+    "pancakes": [
+      "松饼",
+      "pancakes",
+      {
+        "flour": null,
+        "egg": 2,
+        "milk": null
+      }
+    ],
+    "grilled_cheese": [
+      "烤奶酪三明治",
+      "grilled cheese",
+      {
+        "bread": null,
+        "cheese": null,
+        "butter": null
+      }
+    ],
+    "tomato_pasta": [
+      "番茄意面",
+      "tomato pasta",
+      {
+        "pasta": null,
+        "tomato": 3,
+        "garlic": null
+      }
+    ],
+    "veggie_soup": [
+      "蔬菜汤",
+      "veggie soup",
+      {
+        "carrot": 2,
+        "potato": 2,
+        "onion": 1
+      }
+    ],
+    "salmon_rice": [
+      "三文鱼饭",
+      "salmon rice bowl",
+      {
+        "salmon": null,
+        "rice": null
+      }
+    ],
+    "bacon_eggs": [
+      "培根煎蛋",
+      "bacon & eggs",
+      {
+        "bacon": null,
+        "egg": 3
+      }
+    ],
+    "banana_smoothie": [
+      "香蕉奶昔",
+      "banana smoothie",
+      {
+        "banana": 2,
+        "milk": null
+      }
+    ],
+    "cabbage_tofu_soup": [
+      "白菜豆腐汤",
+      "cabbage & tofu soup",
+      {
+        "cabbage": null,
+        "tofu": 1
+      }
+    ],
+    "shrimp_eggs": [
+      "虾仁炒蛋",
+      "shrimp & eggs",
+      {
+        "shrimp": null,
+        "egg": 3
+      }
+    ],
+    "steamed_fish": [
+      "清蒸鱼",
+      "steamed fish",
+      {
+        "fish": null,
+        "scallion": null
+      }
+    ],
+    "chicken_mushroom": [
+      "香菇滑鸡",
+      "chicken with mushrooms",
+      {
+        "chicken": null,
+        "mushroom": null
+      }
+    ],
+    "garlic_shrimp_pasta": [
+      "蒜香虾仁意面",
+      "garlic shrimp pasta",
+      {
+        "pasta": null,
+        "shrimp": null,
+        "garlic": null
+      }
+    ],
+    "cabbage_stir_fry": [
+      "手撕包菜",
+      "garlic cabbage stir-fry",
+      {
+        "cabbage": null,
+        "garlic": null
+      }
+    ],
+    "corn_soup": [
+      "玉米浓汤",
+      "corn soup",
+      {
+        "corn": 2,
+        "milk": null,
+        "butter": null
+      }
+    ],
+    "carrot_egg": [
+      "胡萝卜炒蛋",
+      "carrot & egg stir-fry",
+      {
+        "carrot": 1,
+        "egg": 3
+      }
+    ],
+    "yogurt_bowl": [
+      "酸奶水果碗",
+      "yogurt fruit bowl",
+      {
+        "yogurt": null,
+        "banana": 1,
+        "apple": 1
+      }
+    ],
+    "sausage_rice": [
+      "香肠煲仔饭",
+      "sausage claypot rice",
+      {
+        "sausage": null,
+        "rice": null
+      }
+    ],
+    "fried_eggs": [
+      "煎蛋",
+      "fried eggs",
+      {
+        "egg": 2
+      }
+    ]
+  },
+  "shelf": {
+    "milk": 7,
+    "egg": 21,
+    "bread": 5,
+    "tomato": 7,
+    "potato": 30,
+    "onion": 30,
+    "garlic": 60,
+    "scallion": 5,
+    "carrot": 21,
+    "greens": 4,
+    "cabbage": 14,
+    "cucumber": 7,
+    "pepper": 7,
+    "mushroom": 5,
+    "lettuce": 5,
+    "corn": 5,
+    "tofu": 5,
+    "beef": 3,
+    "pork": 3,
+    "chicken": 2,
+    "bacon": 7,
+    "sausage": 14,
+    "ham": 7,
+    "salmon": 2,
+    "fish": 2,
+    "shrimp": 2,
+    "cheese": 21,
+    "yogurt": 14,
+    "banana": 5,
+    "apple": 21,
+    "orange": 21,
+    "lemon": 21,
+    "avocado": 4,
+    "juice": 7
+  },
+  "takeout": [
+    [
+      "麻辣烫",
+      "malatang",
+      "malatang",
+      true
+    ],
+    [
+      "川菜",
+      "Sichuan",
+      "sichuan",
+      true
+    ],
+    [
+      "火锅",
+      "hot pot",
+      "hot pot",
+      true
+    ],
+    [
+      "粤式烧腊",
+      "Cantonese BBQ",
+      "cantonese bbq",
+      true
+    ],
+    [
+      "饺子",
+      "dumplings",
+      "dumplings",
+      true
+    ],
+    [
+      "兰州拉面",
+      "hand-pulled noodles",
+      "hand pulled noodles",
+      true
+    ],
+    [
+      "越南河粉",
+      "pho",
+      "pho",
+      false
+    ],
+    [
+      "寿司",
+      "sushi",
+      "sushi",
+      false
+    ],
+    [
+      "披萨",
+      "pizza",
+      "pizza",
+      false
+    ],
+    [
+      "墨西哥卷饼",
+      "burritos",
+      "burrito",
+      false
+    ],
+    [
+      "泰国菜",
+      "Thai",
+      "thai",
+      false
+    ],
+    [
+      "韩式炸鸡",
+      "Korean fried chicken",
+      "korean fried chicken",
+      false
+    ],
+    [
+      "日式拉面",
+      "ramen",
+      "ramen",
+      false
+    ],
+    [
+      "印度咖喱",
+      "Indian curry",
+      "indian",
+      false
+    ],
+    [
+      "沙拉",
+      "salad",
+      "salad",
+      false
+    ],
+    [
+      "汉堡",
+      "burgers",
+      "burgers",
+      false
+    ]
+  ],
+  "asian": [
+    "cabbage",
+    "greens",
+    "mushroom",
+    "noodles",
+    "rice",
+    "sausage",
+    "scallion",
+    "shrimp",
+    "soy_sauce",
+    "tea",
+    "tofu",
+    "vinegar"
+  ],
+  "ic": {
+    "null": "each",
+    "box": "package",
+    "pack": "package",
+    "bag": "package",
+    "case": "package",
+    "tray": "package",
+    "tub": "package",
+    "roll": "package",
+    "loaf": "package",
+    "bottle": "package",
+    "can": "can",
+    "bunch": "bunch",
+    "head": "each",
+    "stick": "each",
+    "lb": "pound",
+    "kg": "kilogram",
+    "g": "gram",
+    "L": "liter",
+    "gallon": "gallon"
+  },
+  "platforms": {
+    "doordash": [
+      "DoorDash",
+      "DoorDash",
+      "https://www.doordash.com/search/store/{q}/",
+      "https://www.doordash.com/"
+    ],
+    "ubereats": [
+      "Uber Eats",
+      "Uber Eats",
+      "https://www.ubereats.com/search?q={q}",
+      "https://www.ubereats.com/"
+    ],
+    "hungrypanda": [
+      "熊猫外卖",
+      "HungryPanda",
+      null,
+      "https://www.hungrypanda.co/"
+    ],
+    "fantuan": [
+      "饭团外卖",
+      "Fantuan",
+      null,
+      "https://www.fantuanorder.com/"
+    ]
+  },
+  "platformAliases": [
+    [
+      "hungrypanda",
+      "熊猫|hungry ?panda|\\bpanda\\b"
+    ],
+    [
+      "fantuan",
+      "饭团|fantuan"
+    ],
+    [
+      "doordash",
+      "door ?dash|\\bdd\\b"
+    ],
+    [
+      "ubereats",
+      "uber ?eats|\\buber\\b|优步"
+    ]
+  ]
+}

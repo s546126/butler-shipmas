@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Butler — メッセージで家事を管理</title>
+<meta name="description" content="買ったものを送るだけ。在庫を記録し、食材が傷む前に夕食を提案。ゴミ出しの時間も家族にお知らせします。">
+<meta property="og:title" content="Butler — メッセージで家事を管理">
+<meta property="og:description" content="買ったものを送るだけ。在庫を記録し、食材が傷む前に夕食を提案。ゴミ出しの時間も家族にお知らせします。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://butler.vvtao.app/?lang=ja">
+<link rel="canonical" href="https://butler.vvtao.app/">
+<script>
+const supported=["en","zh","es","ja","ko","ar","fr","de"];
+const url=new URL(location.href);
+let saved;
+try { saved=localStorage.getItem('butler-language') } catch {}
+const browser=(navigator.languages?.[0] || navigator.language || '').toLowerCase().split('-')[0];
+const preferred=supported.includes(saved)?saved:supported.includes(browser)?browser:'en';
+if(!supported.includes(url.searchParams.get('lang')) && preferred!==document.documentElement.lang){
+ url.searchParams.set('lang',preferred);
+ location.replace(url);
+}
+function chooseLanguage(l){
+ try { localStorage.setItem('butler-language',l) } catch {}
+ url.searchParams.set('lang',l);
+ location.assign(url);
+}
+</script>
+<style>:root {
+  --blue: #006ad7;
+  --gray: #e9e9eb;
+  --ink: #1c1c1e;
+  --muted: #6b6b70;
+  --bg: #faf8f4;
+  --gold: #875e12;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.55;
+}
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 56px 0 32px;
+}
+.badge {
+  display: inline-block;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+h1 {
+  font-size: 46px;
+  line-height: 1.08;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+h1 small {
+  display: block;
+  font-size: 22px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 10px;
+  letter-spacing: 0;
+}
+.lead {
+  font-size: 18px;
+  color: #3a3a3c;
+}
+.number {
+  display: inline-block;
+  margin: 18px 0 6px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.phone {
+  background: #fff;
+  border-radius: 36px;
+  padding: 22px 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  border: 1px solid #eee;
+}
+.phone .bar {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14.5px;
+}
+.b {
+  max-width: 86%;
+  padding: 7px 12px;
+  border-radius: 18px;
+  white-space: pre-line;
+}
+.me {
+  align-self: flex-end;
+  background: var(--blue);
+  color: #fff;
+}
+.bot {
+  align-self: flex-start;
+  background: var(--gray);
+}
+.push {
+  align-self: flex-start;
+  background: #fff7e6;
+  border: 1px solid #f1dfb5;
+}
+section {
+  padding: 28px 0;
+  border-top: 1px solid #ece9e2;
+}
+h2 {
+  font-size: 26px;
+  margin: 0 0 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #ece9e2;
+  border-radius: 16px;
+  padding: 18px;
+}
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.card p {
+  margin: 0 0 8px;
+  color: #3a3a3c;
+  font-size: 15px;
+}
+.card code,
+td code,
+.promise code {
+  background: #f2f0ea;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+td,
+th {
+  text-align: start;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0ede6;
+  vertical-align: top;
+  font-size: 15px;
+}
+th {
+  background: #f6f4ee;
+  font-size: 14px;
+}
+.promise {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.promise div {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  border: 1px solid #ece9e2;
+  font-size: 15px;
+}
+footer {
+  color: var(--muted);
+  font-size: 13px;
+  padding-top: 24px;
+}
+@media (max-width: 800px) {
+  .hero,
+  .grid,
+  .promise {
+    grid-template-columns: 1fr;
+  }
+  h1 {
+    font-size: 36px;
+  }
+}
+
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 22px;
+}
+nav .badge {
+  margin: 0;
+}
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+}
+.language-picker svg {
+  position: absolute;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.language-picker svg:first-child {
+  inset-inline-start: 13px;
+}
+.language-picker svg:last-child {
+  inset-inline-end: 12px;
+}
+.language-picker select {
+  -webkit-appearance: none;
+  appearance: none;
+  field-sizing: content;
+  text-align: center;
+  text-align-last: center;
+  line-height: 1.3;
+  padding-inline: 38px 33px;
+  border-radius: 999px;
+}
+.language-picker select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.language-picker select:active {
+  background: #e7f2ff;
+}
+.card p {
+  margin-bottom: 12px;
+}
+.card code {
+  font: inherit;
+  font-size: 14px;
+  line-height: 2;
+}
+.hero > * {
+  min-width: 0;
+}
+body {
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] h1,
+[dir="rtl"] .badge {
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+[dir="rtl"] .number {
+  direction: ltr;
+}
+footer {
+  line-height: 1.7;
+}
+
+/* Local kitchen trial. Leave the SMS link and example visible without JS. */
+:where(.language-picker) select,
+#trial-open,
+#trial button,
+#trial input {
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d4d4db;
+  border-radius: 12px;
+  background: white;
+  color: var(--blue);
+  min-height: 44px;
+  padding: 8px 12px;
+}
+:where(.language-picker) select,
+#trial-open,
+#trial button {
+  cursor: pointer;
+  font-weight: 600;
+}
+#trial button:disabled {
+  cursor: default;
+  color: var(--muted);
+  border-style: dashed;
+}
+#trial-form button,
+#trial-open:not([hidden]) {
+  display: block;
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+#trial-open:not([hidden]) {
+  font-size: 18px;
+  padding: 14px 22px;
+  border-radius: 14px;
+}
+#trial-open:not([hidden]) + .number {
+  font-size: 18px;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: 8px;
+  padding: 12px 0;
+}
+#trial {
+  color: var(--ink);
+  background: #fff;
+  border: 0;
+  border-radius: 26px;
+  width: min(94vw, 510px);
+  max-height: 94dvh;
+  padding: clamp(14px, 4vw, 24px);
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 64px #0003;
+}
+#trial::backdrop {
+  background: #15182688;
+}
+.trial-top,
+.trial-choices,
+#trial-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trial-top h2 {
+  flex: 1;
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 0;
+}
+#trial .trial-top button {
+  border: none;
+  padding: 6px;
+}
+#trial #trial-close {
+  font-size: 24px;
+  line-height: 1;
+  background: var(--gray);
+  color: var(--ink);
+  width: 44px;
+  border-radius: 50%;
+}
+#trial-local {
+  font-size: 14px;
+  margin: 4px 0 14px;
+  color: var(--muted);
+}
+.trial-stats {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  background: var(--bg);
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#trial-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: clamp(130px, 27dvh, 260px);
+  margin-block: 14px;
+  padding-inline: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.trial-choices {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+#trial .trial-choices button {
+  padding-inline: 10px;
+  font-size: 14px;
+  line-height: 1.3;
+  border-radius: 22px;
+  text-align: start;
+}
+#trial input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .language-picker select:hover {
+    border-color: var(--blue);
+    background: #f4f9ff;
+  }
+  #trial button:not([disabled]):hover,
+  #trial-open:hover {
+    filter: brightness(0.94);
+  }
+}
+</style>
+</head><body><main>
+<nav><span class="badge">Butler</span>
+<span class="language-picker">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+<select aria-label="言語" onchange="chooseLanguage(this.value)"><option lang="en" dir="auto" value="en">English</option><option lang="zh" dir="auto" value="zh">中文</option><option lang="es" dir="auto" value="es">Español</option><option lang="ja" dir="auto" value="ja" selected>日本語</option><option lang="ko" dir="auto" value="ko">한국어</option><option lang="ar" dir="auto" value="ar">العربية</option><option lang="fr" dir="auto" value="fr">Français</option><option lang="de" dir="auto" value="de">Deutsch</option></select>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+</span></nav>
+<div class="hero"><div><h1>家のことは、メッセージひとつで。</h1><p class="lead">買ったものを送るだけ。在庫を記録し、食材が傷む前に夕食を提案。ゴミ出しの時間も家族にお知らせします。</p>
+<button id="trial-open" aria-haspopup="dialog" hidden>電話番号なしで試す</button>
+<a dir="ltr" class="number" href="sms:+12054909563">+1 (205) 490-9563</a>
+<div class="note">「こんにちは」と送って開始。事前登録した20名限定のテストです。配信停止は「停止」と送信してください。</div></div>
+<div class="phone" role="group" aria-label="会話の例"><div class="bar">会話の例</div><div class="chat"><div class="b me">卵12個とトマト3個を買った</div>
+<div class="b bot">記録しました ✅ 卵 +12、トマト +3</div>
+<div class="b me">卵を4個使った</div>
+<div class="b bot">卵は残り8個です。このペースならあと約2日分です。</div>
+<div class="b me">明日20時にゴミ出しをリマインドして</div>
+<div class="b bot">⏰ 明日20時にゴミ出しをお知らせします。終わったら「完了」と返信してください。</div>
+<div class="b push">☀️ 朝のお知らせ：今夜はトマトと卵の炒め物。牛乳が残り少ないのでリストに追加しました。</div>
+<div class="b me">注文</div>
+<div class="b bot">🛒 牛乳のリンクからお店を選び、ご自身でお支払いください。</div></div></div></div>
+<section><h2>できること</h2><div class="grid">
+<div class="card"><h3>🥚 在庫と消費量</h3><p>買った量と使った量から、あと何日分あるかを予測します。</p><code>卵12個とトマト3個を買った</code></div>
+<div class="card"><h3>🛒 買い物</h3><p>共有リストから Instacart、DoorDash、Uber Eats でお店を選び、ご自身で決済します。</p><code>牛乳を買いたい</code></div>
+<div class="card"><h3>🍳 毎日の献立</h3><p>期限の近い食材を優先。1週間の夕食を決めて足りないものだけ買えます。</p><code>今日の夕飯は？</code></div>
+<div class="card"><h3>🥡 出前</h3><p>今夜の注文に迷ったら、おすすめの料理を3品ご紹介します。</p><code>出前を頼みたい</code></div>
+<div class="card"><h3>⏰ リマインダー</h3><p>支払いやフィルター交換などを単発でも繰り返しでもお知らせします。</p><code>明日20時にゴミ出しをリマインドして</code></div>
+<div class="card"><h3>👪 家族で共有</h3><p>家族全員が同じ番号に送信し、在庫やリスト、献立、予定を共有できます。</p><code>招待コード</code></div>
+</div></section>
+<section><h2>メッセージ例</h2><table>
+<tr><th scope="row">在庫と消費量</th><td><bdi>卵12個とトマト3個を買った</bdi> · <bdi>卵を4個使った</bdi> · <bdi>在庫を見せて</bdi> · <bdi>牛乳がなくなった</bdi> · <bdi>卵はあと何日持つ？</bdi></td></tr>
+<tr><th scope="row">買い物</th><td><bdi>牛乳を買いたい</bdi> · <bdi>買い物リスト</bdi> · <bdi>注文</bdi></td></tr>
+<tr><th scope="row">毎日の献立</th><td><bdi>今日の夕飯は？</bdi> · <bdi>別の料理</bdi> · <bdi>週間献立</bdi> · <bdi>一週間の買い物</bdi></td></tr>
+<tr><th scope="row">出前</th><td><bdi>出前を頼みたい</bdi></td></tr>
+<tr><th scope="row">リマインダー</th><td><bdi>明日20時にゴミ出しをリマインドして</bdi> · <bdi>リマインダー一覧</bdi> · <bdi>完了</bdi> · <bdi>リマインダーを削除 2</bdi> · <bdi>朝の通知オフ</bdi> · <bdi>朝の通知オン</bdi></td></tr>
+<tr><th scope="row">家族で共有</th><td><bdi>招待コード</bdi> · <bdi>参加 ABC123</bdi> · <bdi>ヘルプ</bdi></td></tr>
+</table></section>
+<footer>注文や支払いはご自身で行います。利用中のみ朝のお知らせを1日1回まで配信。ご家族への返信のためにメッセージと家庭の記録を保存します。</footer>
+</main>
+<dialog id="trial" aria-labelledby="trial-title" aria-describedby="trial-local">
+<div class="trial-top">
+<h2 id="trial-title" tabindex="-1" autofocus>キッチン体験</h2>
+<button id="trial-reset">やり直す</button>
+<button id="trial-close" aria-label="閉じる">×</button>
+</div>
+<p id="trial-local">このタブだけの体験です。メッセージの送信や保存はしません。</p>
+<div class="trial-stats">
+<div>🏠 家の在庫： <b id="trial-stock"></b></div>
+<div>🛒 買い物リスト： <b id="trial-list"></b></div>
+</div>
+<div id="trial-log" role="log" tabindex="0" aria-label="キッチン体験"></div>
+<div class="trial-choices"><button id="trial-buy">卵12個とトマト3個を買った</button>
+<button id="trial-use">卵を4個使った</button>
+<button id="trial-out">牛乳がなくなった</button>
+<button id="trial-inventory">在庫を見せて</button>
+<button id="trial-shopping">買い物リスト</button></div>
+<form id="trial-form" autocomplete="off">
+<input id="trial-input" type="text" maxlength="120" placeholder="卵12個とトマト3個を買った" aria-label="下のメッセージをタップするか、例文の数量を変えて入力してください。">
+<button>試す</button>
+</form></dialog>
+<script>
+(function mountTrial(t, create) {
+  const byId = (id) => document.getElementById(id);
+  const dialog = byId("trial");
+  if (typeof dialog.showModal !== "function") return;
+  const log = byId("trial-log");
+  const input = byId("trial-input");
+  const open = byId("trial-open");
+  let model;
+  function bubble(text, side) {
+    const row = document.createElement("div");
+    row.className = "b " + side;
+    row.dir = "auto";
+    row.textContent = text;
+    log.append(row);
+    if (log.childElementCount > 24) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function refresh() {
+    byId("trial-stock").textContent = model.stock() || "—";
+    byId("trial-list").textContent = model.groceries() || "—";
+    byId("trial-use").disabled = !model.canUse();
+    input.value = "";
+  }
+  function reset() {
+    model = create(t);
+    log.replaceChildren();
+    bubble(t.hint, "bot");
+    refresh();
+  }
+  function send(text) {
+    if (!text.trim()) return;
+    bubble(text.trim(), "me");
+    bubble(model.reply(text), "bot");
+    refresh();
+  }
+  for (const [key, text] of Object.entries(t.examples))
+    byId("trial-" + key).onclick = () => send(text);
+  byId("trial-reset").onclick = reset;
+  byId("trial-close").onclick = () => dialog.close();
+  byId("trial-form").onsubmit = (event) => {
+    event.preventDefault();
+    send(input.value);
+  };
+  open.onclick = () => {
+    dialog.showModal();
+    log.scrollTop = log.scrollHeight;
+  };
+  reset();
+  open.hidden = false;
+  if (location.hash === "#try") open.click();
+})({"try":"電話番号なしで試す","title":"キッチン体験","local":"このタブだけの体験です。メッセージの送信や保存はしません。","hint":"下のメッセージをタップするか、例文の数量を変えて入力してください。","reset":"やり直す","close":"閉じる","run":"試す","bought":"記録しました ✅ {items}","bought_crossed":"リストから削除：{items}","used":"使用：{items}","used_out_tail":"・買い物リストに追加：{items}","list_head":"🛒 買い物リスト：","list_empty":"買い物リストは空です。","inv_empty":"在庫がありません。「卵12個を買った」と送ってみてください。","inv_head":"🏠 家の在庫：","restock_soon":"2日以内になくなりそうです。補充の候補：{items}。","singlePurchases":[],"examples":{"buy":"卵12個とトマト3個を買った","use":"卵を4個使った","out":"牛乳がなくなった","inventory":"在庫を見せて","shopping":"買い物リスト"},"names":["卵","トマト","牛乳"]}, function kitchen(t, pantry = { eggs: 0, tomatoes: 0, used: 0 }, list = new Set()) {
+  const [egg, tomato, milk] = t.names;
+  const normalize = (s) => s.normalize("NFKC").toLowerCase()
+    .replace(/[٠-٩]/gu, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[’']/g, "'").replace(/(\d)\s+(?=\d)/g, "$1_")
+    .replace(/\s+/g, "").replace(/[?？!！。.]$/, "");
+  const pattern = (s) => normalize(s).replace(/[0-9]+/g, "#");
+  const format = (key, items) => t[key].replace("{items}", items);
+  const stock = () => [
+    pantry.eggs && egg + " × " + pantry.eggs, pantry.tomatoes && tomato + " × " + pantry.tomatoes,
+  ].filter(Boolean).join(" · ");
+  const groceries = () => [...list].join(" · ");
+  function reply(input) {
+    const command = Object.keys(t.examples).find(
+      (key) => pattern(t.examples[key]) === pattern(input),
+    );
+    const quantity = normalize(input).match(/[0-9]+/g)?.map(Number) ?? [];
+    if (
+      normalize(input).includes("#") ||
+      quantity.some((n) => n < 1 || n > 999) ||
+      (command === "buy" && quantity.length !== 2)
+    ) return t.hint;
+    // Support separate batches without forcing an unrelated second purchase.
+    if (!command && quantity.length === 1) {
+      const match = t.singlePurchases.findIndex((phrases) =>
+        phrases.some((phrase) => pattern(phrase) === pattern(input)),
+      );
+      if (match >= 0) {
+        const eggs = match === 0;
+        const name = eggs ? egg : tomato;
+        pantry[eggs ? "eggs" : "tomatoes"] += quantity[0];
+        return format("bought", name + " +" + quantity[0]) +
+          (list.delete(name) ? "\n" + format("bought_crossed", name) : "");
+      }
+    }
+    if (command === "buy") {
+      pantry.eggs += quantity[0];
+      pantry.tomatoes += quantity[1];
+      const added = egg + " +" + quantity[0] + " · " + tomato + " +" + quantity[1];
+      const crossed = [egg, tomato].filter((name) => list.delete(name));
+      return format("bought", added) +
+        (crossed.length ? "\n" + format("bought_crossed", crossed.join(" · ")) : "");
+    }
+    if (command === "use") {
+      if (!pantry.eggs) return t.examples.buy;
+      if (quantity.length !== 1 || quantity[0] > pantry.eggs) return t.inv_head + " " + stock();
+      pantry.eggs -= quantity[0];
+      pantry.used += quantity[0];
+      const result = format("used", egg + " −" + quantity[0]);
+      if (!pantry.eggs) {
+        list.add(egg);
+        return result + format("used_out_tail", egg);
+      }
+      // A demo represents one day's activity. Match pantry.ts's two-day hint.
+      return result + (pantry.eggs <= pantry.used * 2 ? "\n" + format("restock_soon", egg) : "");
+    }
+    if (command === "inventory") return stock() ? t.inv_head + " " + stock() : t.inv_empty;
+    if (command === "out") list.add(milk);
+    if (command === "shopping" || command === "out")
+      return list.size ? t.list_head + " " + groceries() : t.list_empty;
+    return t.hint;
+  }
+  return { reply, stock, groceries, canUse: () => pantry.eggs > 0 };
+});
+</script>
+</body></html>

@@ -1,0 +1,642 @@
+{
+  "welcome": {
+    "zh": "👋 我是家庭管家 Butler。家庭码 {code}，家人发「加入 {code}」即可共享。回「帮助」看用法。",
+    "en": "👋 Hi, I’m Butler. Your family code is {code}. Text “join {code}” to share or “help” for examples.",
+    "es": "👋 Soy Butler. Tu código familiar es {code}. Envía «ayuda» para ver ejemplos.",
+    "ja": "👋 Butlerです。家族コードは {code} です。「ヘルプ」で使い方を確認できます。",
+    "ko": "👋 Butler입니다. 가족 코드는 {code}입니다. ‘도움말’을 보내 사용법을 확인하세요.",
+    "ar": "👋 أنا مساعد المنزل. رمز العائلة {code}. أرسل «مساعدة» لرؤية الأمثلة.",
+    "fr": "👋 Ici Butler. Votre code famille : {code}. Envoyez « aide » pour des exemples.",
+    "de": "👋 Hier ist Butler. Dein Familiencode: {code}. Sende „Hilfe“ für Beispiele."
+  },
+  "help": {
+    "zh": "可以这样发：\n🥚 库存：牛奶用完了 / 买了2打鸡蛋 / 用了3个鸡蛋 / 家里还有什么 / 鸡蛋还能吃几天\n🛒 采购：要买洗洁精 / 要买什么 / 下单（生成 Instacart 购物车）\n🍳 吃饭：今天吃什么 / 换一个 / 本周菜单 / 按菜单买菜 / 点外卖\n⏰ 琐事：每周二晚8点提醒倒垃圾 / 滤芯3个月一换 / 提醒列表 / 好了\n👪 家庭：邀请码 / 加入 家庭码（你的：{code}）· 早报关/早报开",
+    "en": "Try:\n🥚 Pantry: out of milk / bought 2 dozen eggs / used 3 eggs / what do we have? / how long will eggs last\n🛒 Shopping: need dish soap / shopping list / order (Instacart cart)\n🍳 Meals: what's for dinner? / another / weekly menu / groceries for the week / order takeout\n⏰ Chores: remind me to take out the trash every Tuesday at 8pm / change the water filter every 3 months / reminders / done\n👪 Family: invite / join CODE (yours: {code}) · briefing off/on",
+    "es": "Prueba: compré 12 huevos · necesito leche · lista de compras · menú semanal · recordatorios · unirse {code}.",
+    "ja": "例：卵12個を買った・牛乳を買いたい・買い物リスト・週間献立・リマインダー一覧・参加 {code}",
+    "ko": "예시: 달걀 12개 샀어 · 우유 필요해 · 장보기 목록 · 주간 식단 · 알림 목록 · 참여 {code}",
+    "ar": "جرّب: اشتريت 12 بيضة · أحتاج حليب · قائمة التسوق · قائمة الأسبوع · التذكيرات · انضم {code}",
+    "fr": "Essayez : j’ai acheté 12 œufs · il me faut du lait · liste de courses · menu de la semaine · rappels · rejoindre {code}.",
+    "de": "Beispiele: 12 Eier gekauft · ich brauche Milch · Einkaufsliste · Wochenplan · Erinnerungen · beitreten {code}."
+  },
+  "unknown": {
+    "en": "Did you want to update your pantry or shopping list? Send “help” for examples.",
+    "zh": "你想记库存，还是改采购清单？回「帮助」看示例。",
+    "es": "¿Quieres actualizar la despensa o la lista de compras?",
+    "ja": "在庫と買い物リスト、どちらを変更しますか？",
+    "ko": "재고와 장보기 목록 중 무엇을 바꿀까요?",
+    "ar": "هل تريد تعديل المخزون أم قائمة التسوق؟",
+    "fr": "Voulez-vous modifier le stock ou la liste de courses ?",
+    "de": "Möchtest du den Vorrat oder die Einkaufsliste ändern?"
+  },
+  "invite": {
+    "zh": "你的家庭码：{code}（{n} 人）。让家人给这个号码发「加入 {code}」即可加入。",
+    "en": "Your family code is {code} ({n} member{s}). Have family text \"join {code}\" to this number.",
+    "es": "Código familiar: {code} ({n}). Para entrar: «unirse {code}».",
+    "ja": "家族コード：{code}（{n}人）。「参加 {code}」と送信してください。",
+    "ko": "가족 코드: {code}({n}명). ‘참여 {code}’를 보내세요.",
+    "ar": "رمز العائلة: {code} (العدد: {n}). للانضمام أرسل «انضم {code}».",
+    "fr": "Code famille : {code} ({n}). Envoyez « rejoindre {code} ».",
+    "de": "Familiencode: {code} ({n}). Sende „beitreten {code}“."
+  },
+  "members": {
+    "zh": "家庭 {code} 共 {n} 人：{list}",
+    "en": "Household {code} has {n} member{s}: {list}",
+    "es": "Familia {code} ({n}): {list}",
+    "ja": "家族 {code}（{n}人）：{list}",
+    "ko": "가족 {code}({n}명): {list}",
+    "ar": "العائلة {code} ({n}): {list}",
+    "fr": "Famille {code} ({n}) : {list}",
+    "de": "Haushalt {code} ({n}): {list}"
+  },
+  "join_ok": {
+    "zh": "✅ 已加入家庭 {code}（现在 {n} 人）。库存、清单、菜单和提醒全家共享。",
+    "en": "✅ Joined household {code} ({n} members now). Pantry, list, menus and reminders are shared.",
+    "es": "Te has unido a la familia {code} ({n}).",
+    "ja": "家族 {code} に参加しました（{n}人）。",
+    "ko": "가족 {code}에 참여했어요({n}명).",
+    "ar": "انضممت إلى العائلة {code} ({n}).",
+    "fr": "Vous avez rejoint la famille {code} ({n}).",
+    "de": "Du bist jetzt im Haushalt {code} ({n})."
+  },
+  "join_same": {
+    "zh": "你已经在家庭 {code} 里啦。",
+    "en": "You're already in household {code}.",
+    "es": "Ya estás en {code}.",
+    "ja": "すでに {code} に参加しています。",
+    "ko": "이미 {code}에 참여 중이에요.",
+    "ar": "أنت بالفعل في {code}.",
+    "fr": "Vous faites déjà partie de {code}.",
+    "de": "Du bist bereits in {code}."
+  },
+  "join_bad": {
+    "zh": "没找到家庭码 {code}，请检查一下再发「加入 家庭码」。",
+    "en": "Couldn't find family code {code}. Double-check and text \"join CODE\" again.",
+    "es": "No encuentro el código {code}.",
+    "ja": "コード {code} が見つかりません。",
+    "ko": "코드 {code}을 찾지 못했어요.",
+    "ar": "لم أعثر على الرمز {code}.",
+    "fr": "Code {code} introuvable.",
+    "de": "Code {code} nicht gefunden."
+  },
+  "out": {
+    "zh": "好的，{items}已用完，已加入采购清单 🛒（清单共 {n} 项）。回「下单」生成 Instacart 购物车。",
+    "en": "Got it — out of {items}. Added to the shopping list 🛒 ({n} item{s}). Text \"order\" for an Instacart cart.",
+    "es": "Se acabó: {items}. En la lista ({n}).",
+    "ja": "品切れ：{items}。買い物リストに追加しました（計{n}件）。",
+    "ko": "다 쓴 품목: {items}. 장보기 목록에 추가했어요(총 {n}개).",
+    "ar": "نفد: {items}. أضفته إلى القائمة ({n}).",
+    "fr": "Épuisé : {items}. Ajout à la liste ({n}).",
+    "de": "Aufgebraucht: {items}. Auf die Einkaufsliste gesetzt ({n})."
+  },
+  "bought": {
+    "zh": "收到 ✅ {items}",
+    "en": "Nice ✅ {items}",
+    "es": "Anotado ✅ {items}",
+    "ja": "記録しました ✅ {items}",
+    "ko": "기록했어요 ✅ {items}",
+    "ar": "تمت الإضافة ✅ {items}",
+    "fr": "Noté ✅ {items}",
+    "de": "Eingetragen ✅ {items}"
+  },
+  "bought_crossed": {
+    "zh": "已从采购清单划掉：{items}",
+    "en": "Crossed off the list: {items}",
+    "es": "Quitado de la lista: {items}",
+    "ja": "リストから削除：{items}",
+    "ko": "목록에서 삭제: {items}",
+    "ar": "حُذف من القائمة: {items}",
+    "fr": "Retiré de la liste : {items}",
+    "de": "Von der Liste gestrichen: {items}"
+  },
+  "used": {
+    "zh": "记下了：{items}",
+    "en": "Noted: {items}",
+    "es": "Usado: {items}",
+    "ja": "使用：{items}",
+    "ko": "사용: {items}",
+    "ar": "المستهلك: {items}",
+    "fr": "Utilisé : {items}",
+    "de": "Verbraucht: {items}"
+  },
+  "used_out_tail": {
+    "zh": "（{items} 用完了，已加入采购清单）",
+    "en": " ({items} ran out — added to the shopping list)",
+    "es": " · Añadido a la lista: {items}",
+    "ja": "・買い物リストに追加：{items}",
+    "ko": " · 장보기 목록에 추가: {items}",
+    "ar": " · أضفت للقائمة: {items}",
+    "fr": " · Ajout à la liste : {items}",
+    "de": " · Auf die Liste gesetzt: {items}"
+  },
+  "have": {
+    "zh": "已更新库存：{items}",
+    "en": "Updated: {items}",
+    "es": "Actualizado: {items}",
+    "ja": "更新：{items}",
+    "ko": "재고 수정: {items}",
+    "ar": "تم التحديث: {items}",
+    "fr": "Stock mis à jour : {items}",
+    "de": "Aktualisiert: {items}"
+  },
+  "need": {
+    "zh": "已加入采购清单 🛒：{items}（共 {n} 项）",
+    "en": "Added to the shopping list 🛒: {items} ({n} item{s})",
+    "es": "En la lista: {items} (total: {n})",
+    "ja": "買い物リストに追加：{items}（計{n}件）",
+    "ko": "목록에 추가: {items} (총 {n}개)",
+    "ar": "أضفت للقائمة: {items} (المجموع: {n})",
+    "fr": "Ajout à la liste : {items} (total : {n})",
+    "de": "Auf der Liste: {items} (insgesamt {n})"
+  },
+  "unneed": {
+    "zh": "已从采购清单移除：{items}",
+    "en": "Removed from the shopping list: {items}",
+    "es": "Quitado: {items}",
+    "ja": "削除：{items}",
+    "ko": "삭제: {items}",
+    "ar": "تم الحذف: {items}",
+    "fr": "Retiré : {items}",
+    "de": "Entfernt: {items}"
+  },
+  "unneed_none": {
+    "zh": "{items} 本来就不在采购清单上。",
+    "en": "{items} wasn't on the shopping list.",
+    "es": "No estaba en la lista: {items}",
+    "ja": "リストにありません：{items}",
+    "ko": "목록에 없어요: {items}",
+    "ar": "ليس في القائمة: {items}",
+    "fr": "Absent de la liste : {items}",
+    "de": "Nicht auf der Liste: {items}"
+  },
+  "clear": {
+    "zh": "采购清单已清空（{n} 项）。",
+    "en": "Shopping list cleared ({n} item{s}).",
+    "es": "Lista vaciada ({n}).",
+    "ja": "リストを空にしました（{n}件）。",
+    "ko": "목록을 비웠어요({n}개).",
+    "ar": "تم مسح القائمة ({n}).",
+    "fr": "Liste vidée ({n}).",
+    "de": "Liste geleert ({n})."
+  },
+  "inv_empty": {
+    "zh": "库存还是空的。告诉我「买了…」或「家里有…」开始记录吧。",
+    "en": "Nothing tracked yet. Text \"bought ...\" or \"we have ...\" to start.",
+    "es": "La despensa está vacía. Prueba «compré 12 huevos».",
+    "ja": "在庫がありません。「卵12個を買った」と送ってみてください。",
+    "ko": "재고가 없어요. ‘달걀 12개 샀어’를 보내 보세요.",
+    "ar": "المخزون فارغ. جرّب «اشتريت 12 بيضة».",
+    "fr": "Le stock est vide. Essayez « j’ai acheté 12 œufs ».",
+    "de": "Der Vorrat ist leer. Versuche „12 Eier gekauft“."
+  },
+  "inv_head": {
+    "zh": "🏠 家里现有：",
+    "en": "🏠 At home:",
+    "es": "🏠 En casa:",
+    "ja": "🏠 家の在庫：",
+    "ko": "🏠 집에 있는 것:",
+    "ar": "🏠 مخزون البيت:",
+    "fr": "🏠 En réserve :",
+    "de": "🏠 Zu Hause:"
+  },
+  "list_empty": {
+    "zh": "采购清单是空的。",
+    "en": "Shopping list is empty.",
+    "es": "La lista está vacía.",
+    "ja": "買い物リストは空です。",
+    "ko": "장보기 목록이 비었어요.",
+    "ar": "قائمة التسوق فارغة.",
+    "fr": "La liste de courses est vide.",
+    "de": "Die Einkaufsliste ist leer."
+  },
+  "restock_hint": {
+    "zh": "家里还有{items}。想补货就回「要买{first}」。",
+    "en": "Still at home: {items}. To restock, text “need {first}”.",
+    "es": "En casa: {items}. Para reponer, escribe «necesito {first}».",
+    "ja": "家にあるもの：{items}。補充するなら「{first}を買い物リストに追加」と送ってください。",
+    "ko": "집에 있는 물품: {items}. 더 사려면 “장보기 목록에 {first} 추가”라고 보내세요.",
+    "ar": "المتوفر في البيت: {items}. لإعادة الشراء أرسل «أحتاج {first}».",
+    "fr": "En réserve : {items}. Pour en racheter, écrivez « ajoute {first} à la liste ».",
+    "de": "Noch zu Hause: {items}. Zum Nachkaufen schreibe „Ich brauche {first}“."
+  },
+  "restock_soon": {
+    "zh": "按以往用量，以下物品可能在两天内用完，建议补货：{items}。",
+    "en": "You may run out within two days. Consider restocking: {items}.",
+    "es": "Podrían agotarse en dos días. Conviene reponer: {items}.",
+    "ja": "2日以内になくなりそうです。補充の候補：{items}。",
+    "ko": "이틀 안에 떨어질 수 있어요. 보충 추천: {items}.",
+    "ar": "قد تنفد خلال يومين. يُنصح بشراء: {items}.",
+    "fr": "Ces produits risquent de manquer d’ici deux jours : {items}.",
+    "de": "Voraussichtlich in zwei Tagen aufgebraucht. Nachkaufen: {items}."
+  },
+  "list_head": {
+    "zh": "🛒 要买：",
+    "en": "🛒 To buy:",
+    "es": "🛒 Lista de compras:",
+    "ja": "🛒 買い物リスト：",
+    "ko": "🛒 장보기 목록:",
+    "ar": "🛒 قائمة التسوق:",
+    "fr": "🛒 Liste de courses :",
+    "de": "🛒 Einkaufsliste:"
+  },
+  "list_tail": {
+    "zh": "回「下单」生成 Instacart 购物车",
+    "en": "Text \"order\" for an Instacart cart",
+    "es": "Envía «hacer pedido» para ver enlaces.",
+    "ja": "「注文」で購入リンクを表示します。",
+    "ko": "‘주문’을 보내 구매 링크를 받으세요.",
+    "ar": "أرسل «اطلب المشتريات» للروابط.",
+    "fr": "Envoyez « commander » pour obtenir les liens.",
+    "de": "Sende „bestellen“ für Einkaufslinks."
+  },
+  "some": {
+    "zh": "有",
+    "en": "some",
+    "es": "disponible",
+    "ja": "あり",
+    "ko": "있음",
+    "ar": "متوفر",
+    "fr": "en stock",
+    "de": "vorhanden"
+  },
+  "check_yes": {
+    "zh": "有 ✅ {items}",
+    "en": "Yes ✅ {items}",
+    "es": "Sí ✅ {items}",
+    "ja": "あります ✅ {items}",
+    "ko": "있어요 ✅ {items}",
+    "ar": "نعم ✅ {items}",
+    "fr": "Oui ✅ {items}",
+    "de": "Ja ✅ {items}"
+  },
+  "check_no": {
+    "zh": "没有 ❌ {items}{tail}",
+    "en": "Nope ❌ {items}{tail}",
+    "es": "No ❌ {items}{tail}",
+    "ja": "ありません ❌ {items}{tail}",
+    "ko": "없어요 ❌ {items}{tail}",
+    "ar": "لا ❌ {items}{tail}",
+    "fr": "Non ❌ {items}{tail}",
+    "de": "Nein ❌ {items}{tail}"
+  },
+  "check_on_list": {
+    "zh": "（已在采购清单上）",
+    "en": " (already on the shopping list)",
+    "es": " (ya está en la lista)",
+    "ja": "（リストに追加済み）",
+    "ko": " (이미 목록에 있어요)",
+    "ar": " (في القائمة بالفعل)",
+    "fr": " (déjà sur la liste)",
+    "de": " (schon auf der Liste)"
+  },
+  "check_not_list": {
+    "zh": "（发「要买{first}」加入清单）",
+    "en": " (text \"need {first}\" to add it)",
+    "es": " (envía «necesito {first}»)",
+    "ja": "（「{first}を買いたい」と送信）",
+    "ko": " (‘{first} 필요해’ 전송)",
+    "ar": " (أرسل «أحتاج {first}»)",
+    "fr": " (envoyez « il me faut {first} »)",
+    "de": " (sende „ich brauche {first}“)"
+  },
+  "order_empty": {
+    "zh": "采购清单是空的，没什么要下单的 🎉",
+    "en": "Shopping list is empty — nothing to order 🎉",
+    "es": "La lista está vacía.",
+    "ja": "買い物リストは空です。",
+    "ko": "장보기 목록이 비었어요.",
+    "ar": "قائمة التسوق فارغة.",
+    "fr": "La liste de courses est vide.",
+    "de": "Die Einkaufsliste ist leer."
+  },
+  "order_foot": {
+    "zh": "（Butler 不会替你付款，结账由你在 Instacart 确认）",
+    "en": "(Butler never pays — you confirm checkout on Instacart.)",
+    "es": "Tú haces el pedido y pagas.",
+    "ja": "ご注文とお支払いはご自身でお願いします。",
+    "ko": "주문과 결제는 직접 하세요.",
+    "ar": "أنت من يطلب ويدفع.",
+    "fr": "Vous passez et réglez la commande.",
+    "de": "Du bestellst und bezahlst selbst."
+  },
+  "order_foot_any": {
+    "zh": "（Butler 不会替你下单付款，挑好平台自己结账）",
+    "en": "(Butler never orders or pays — pick a platform and check out yourself.)",
+    "es": "Tú haces el pedido y pagas.",
+    "ja": "ご注文とお支払いはご自身でお願いします。",
+    "ko": "주문과 결제는 직접 하세요.",
+    "ar": "أنت من يطلب ويدفع.",
+    "fr": "Vous passez et réglez la commande.",
+    "de": "Du bestellst und bezahlst selbst."
+  },
+  "lasts_none": {
+    "zh": "还没有足够的记录来估算。多记几次「用了…」「…用完了」，我就能算出消耗速度。",
+    "en": "Not enough history yet. Log a few \"used ...\" / \"out of ...\" and I'll learn your usage.",
+    "es": "Aún faltan datos para estimar el consumo.",
+    "ja": "消費量を予測する記録がまだ足りません。",
+    "ko": "소비량을 추정할 기록이 부족해요.",
+    "ar": "لا توجد سجلات كافية لتقدير الاستهلاك.",
+    "fr": "Pas encore assez de données pour une estimation.",
+    "de": "Für eine Schätzung fehlen noch Daten."
+  },
+  "lasts_head": {
+    "zh": "📉 消耗估算：",
+    "en": "📉 Usage estimate:",
+    "es": "📉 Duración estimada:",
+    "ja": "📉 残り日数の予測：",
+    "ko": "📉 예상 잔여 기간:",
+    "ar": "📉 المدة المتوقعة:",
+    "fr": "📉 Durée estimée :",
+    "de": "📉 Geschätzte Reichweite:"
+  },
+  "lasts_nothing_low": {
+    "zh": "目前没有快用完的东西 👍",
+    "en": "Nothing is running low right now 👍",
+    "es": "No falta nada por ahora.",
+    "ja": "今のところ不足はありません。",
+    "ko": "아직 부족한 품목이 없어요.",
+    "ar": "لا شيء يوشك على النفاد.",
+    "fr": "Rien ne va manquer pour le moment.",
+    "de": "Derzeit wird nichts knapp."
+  },
+  "menu_empty": {
+    "zh": "库存是空的，先告诉我家里有什么吧，比如「买了番茄和鸡蛋」。不想做饭可以回「点外卖」。",
+    "en": "I don't know what's at home yet — try \"bought tomatoes and eggs\". Or text \"order takeout\".",
+    "es": "Dime qué tienes en casa o envía «pedir comida».",
+    "ja": "在庫を教えるか「出前を頼みたい」と送ってください。",
+    "ko": "재고를 알려 주거나 ‘배달 시켜줘’를 보내세요.",
+    "ar": "أخبرني بما لديك أو أرسل «اطلب طعاما».",
+    "fr": "Indiquez vos provisions ou envoyez « commander un repas ».",
+    "de": "Sag mir, was du zu Hause hast, oder sende „Essen bestellen“."
+  },
+  "menu_none": {
+    "zh": "现有食材凑不出一道菜 😅 回「本周菜单」我帮你规划采购，或者回「点外卖」。",
+    "en": "Can't make a dish from what's there 😅 Text \"weekly menu\" to plan groceries, or \"order takeout\".",
+    "es": "Faltan ingredientes. Prueba «pedir comida».",
+    "ja": "材料が足りません。出前はいかがですか？",
+    "ko": "재료가 부족해요. 배달은 어떠세요?",
+    "ar": "المكونات غير كافية. ما رأيك بطلب الطعام؟",
+    "fr": "Il manque des ingrédients. Essayez la livraison.",
+    "de": "Zutaten fehlen. Wie wäre es mit einer Lieferung?"
+  },
+  "menu_today": {
+    "zh": "🍳 今天吃：{dish}（{ings}）",
+    "en": "🍳 Today: {dish} ({ings})",
+    "es": "🍳 Hoy: {dish} ({ings})",
+    "ja": "🍳 今日：{dish}（{ings}）",
+    "ko": "🍳 오늘: {dish} ({ings})",
+    "ar": "🍳 اليوم: {dish} ({ings})",
+    "fr": "🍳 Aujourd’hui : {dish} ({ings})",
+    "de": "🍳 Heute: {dish} ({ings})"
+  },
+  "menu_expiring": {
+    "zh": "先把快过期的{items}用掉",
+    "en": "uses up {items} before it goes off",
+    "es": "Usa pronto: {items}",
+    "ja": "早めに使う食材：{items}",
+    "ko": "먼저 사용하세요: {items}",
+    "ar": "استخدم قريبًا: {items}",
+    "fr": "À utiliser vite : {items}",
+    "de": "Bald verbrauchen: {items}"
+  },
+  "menu_missing": {
+    "zh": "缺{items}，已加进采购清单。",
+    "en": "Missing {items} — added to the shopping list.",
+    "es": "Falta y se añade a la lista: {items}",
+    "ja": "不足分をリストに追加：{items}",
+    "ko": "부족해서 목록에 추가했어요: {items}",
+    "ar": "أضفت النواقص للقائمة: {items}",
+    "fr": "Ingrédients manquants ajoutés à la liste : {items}",
+    "de": "Fehlt und steht jetzt auf der Liste: {items}"
+  },
+  "menu_foot": {
+    "zh": "回「换一个」换菜",
+    "en": "Text \"another\" to swap",
+    "es": "Envía «otra opción» para cambiar.",
+    "ja": "変更は「別の料理」と返信してください。",
+    "ko": "바꾸려면 ‘다른 메뉴’를 보내세요.",
+    "ar": "للتغيير أرسل «اقتراح آخر».",
+    "fr": "Pour changer, envoyez « autre idée ».",
+    "de": "Zum Wechseln sende „etwas anderes“."
+  },
+  "week_head": {
+    "zh": "📅 本周菜单：",
+    "en": "📅 This week's menu:",
+    "es": "📅 Menú semanal:",
+    "ja": "📅 週間献立：",
+    "ko": "📅 주간 식단:",
+    "ar": "📅 قائمة الأسبوع:",
+    "fr": "📅 Menu de la semaine :",
+    "de": "📅 Wochenplan:"
+  },
+  "week_foot": {
+    "zh": "回「按菜单买菜」算出要买的量并生成 Instacart 购物车",
+    "en": "Text \"groceries for the week\" to get the shopping list + Instacart cart",
+    "es": "Envía «compras de la semana» para ver qué falta.",
+    "ja": "不足分は「一週間の買い物」で確認できます。",
+    "ko": "‘일주일 장보기’로 필요한 재료를 확인하세요.",
+    "ar": "أرسل «مشتريات الأسبوع» لمعرفة النواقص.",
+    "fr": "Envoyez « courses de la semaine » pour voir ce qui manque.",
+    "de": "Sende „Wocheneinkauf“ für die fehlenden Zutaten."
+  },
+  "plan_ok": {
+    "zh": "🧺 按菜单还要买（已扣掉库存，已加进采购清单）：{items}",
+    "en": "🧺 For the menu you still need (stock subtracted, added to the list): {items}",
+    "es": "Añadido tras descontar las existencias: {items}",
+    "ja": "在庫を差し引いて追加：{items}",
+    "ko": "재고를 빼고 추가했어요: {items}",
+    "ar": "أضفت بعد خصم المخزون: {items}",
+    "fr": "Ajout après déduction du stock : {items}",
+    "de": "Nach Abzug der Vorräte hinzugefügt: {items}"
+  },
+  "plan_none": {
+    "zh": "按这份菜单，家里的食材够了 👍",
+    "en": "You have everything for this menu 👍",
+    "es": "Ya tienes todo.",
+    "ja": "材料はすべてそろっています。",
+    "ko": "재료가 다 있어요.",
+    "ar": "لديك كل المكونات.",
+    "fr": "Vous avez tout ce qu’il faut.",
+    "de": "Alle Zutaten sind da."
+  },
+  "takeout_head": {
+    "zh": "🥡 今晚点外卖可以试试：",
+    "en": "🥡 Takeout ideas for tonight:",
+    "es": "🥡 Ideas para pedir:",
+    "ja": "🥡 出前のおすすめ：",
+    "ko": "🥡 배달 추천:",
+    "ar": "🥡 اقتراحات للتوصيل:",
+    "fr": "🥡 Idées à commander :",
+    "de": "🥡 Liefervorschläge:"
+  },
+  "takeout_foot": {
+    "zh": "（自己点开下单，Butler 不会替你付款）· 可以说「用熊猫外卖点」「用饭团外卖点」「用 DoorDash 点」指定平台",
+    "en": "(You order & pay in the app — Butler never pays.) · Say \"use HungryPanda\" / \"on Uber Eats\" to pick a platform",
+    "es": "Tú haces el pedido y pagas.",
+    "ja": "ご注文とお支払いはご自身でお願いします。",
+    "ko": "주문과 결제는 직접 하세요.",
+    "ar": "أنت من يطلب ويدفع.",
+    "fr": "Vous passez et réglez la commande.",
+    "de": "Du bestellst und bezahlst selbst."
+  },
+  "takeout_head_on": {
+    "zh": "🥡 用{platform}点，可以试试：",
+    "en": "🥡 Ideas on {platform}:",
+    "es": "🥡 Ideas en {platform}:",
+    "ja": "🥡 {platform} のおすすめ：",
+    "ko": "🥡 {platform} 추천:",
+    "ar": "🥡 اقتراحات من {platform}:",
+    "fr": "🥡 Idées sur {platform} :",
+    "de": "🥡 Ideen auf {platform}:"
+  },
+  "remind_ok": {
+    "zh": "⏰ 好的：{when}提醒「{title}」，下次 {next}。到点回「好了」记完成。",
+    "en": "⏰ Got it: \"{title}\" {when}, next {next}. Reply \"done\" when it's done.",
+    "es": "⏰ {title} · {when} · Próxima vez: {next}. Responde «hecho».",
+    "ja": "⏰ {title}・{when}・次回 {next}。「完了」と返信してください。",
+    "ko": "⏰ {title} · {when} · 다음: {next}. 끝나면 ‘완료’를 보내세요.",
+    "ar": "⏰ {title} · {when} · الموعد التالي: {next}. أرسل «تم» عند الانتهاء.",
+    "fr": "⏰ {title} · {when} · Prochaine fois : {next}. Répondez « fait ».",
+    "de": "⏰ {title} · {when} · Nächster Termin: {next}. Antworte mit „erledigt“."
+  },
+  "remind_bad": {
+    "zh": "没看懂提醒时间 🤔 试试「每周二晚8点提醒倒垃圾」「滤芯3个月一换」「明天下午3点提醒打疫苗」「每月1号提醒交水电费」。",
+    "en": "I couldn't read the schedule 🤔 Try \"remind me to take out the trash every Tuesday at 8pm\", \"change the water filter every 3 months\" or \"remind me tomorrow at 3pm to call the vet\".",
+    "es": "Indica la hora, por ejemplo: «recuérdame mañana a las 20:00 sacar la basura».",
+    "ja": "日時を指定してください。例：明日20時にゴミ出しをリマインドして",
+    "ko": "시간을 알려 주세요. 예: 내일 20시에 쓰레기 버리기 알려줘",
+    "ar": "حدد الوقت، مثل «ذكرني غدا الساعة 20:00 بإخراج القمامة».",
+    "fr": "Précisez l’heure, par exemple « rappelle-moi demain à 20h de sortir les poubelles ».",
+    "de": "Gib eine Zeit an, z. B. „Erinnere mich morgen um 20 Uhr an den Müll“."
+  },
+  "remind_list_empty": {
+    "zh": "还没有提醒。试试「每周二晚8点提醒倒垃圾」。",
+    "en": "No reminders yet. Try \"remind me to take out the trash every Tuesday at 8pm\".",
+    "es": "No hay recordatorios.",
+    "ja": "リマインダーはありません。",
+    "ko": "등록된 알림이 없어요.",
+    "ar": "لا توجد تذكيرات.",
+    "fr": "Aucun rappel.",
+    "de": "Keine Erinnerungen."
+  },
+  "remind_list_head": {
+    "zh": "⏰ 提醒列表：",
+    "en": "⏰ Reminders:",
+    "es": "⏰ Recordatorios:",
+    "ja": "⏰ リマインダー一覧：",
+    "ko": "⏰ 알림 목록:",
+    "ar": "⏰ التذكيرات:",
+    "fr": "⏰ Rappels :",
+    "de": "⏰ Erinnerungen:"
+  },
+  "remind_list_foot": {
+    "zh": "回「取消提醒 编号」删除",
+    "en": "Text \"cancel reminder <number>\" to remove one",
+    "es": "Para borrar: «cancelar recordatorio 2».",
+    "ja": "削除例：「リマインダーを削除 2」",
+    "ko": "삭제 예시: ‘알림 취소 2’",
+    "ar": "للحذف: «إلغاء التذكير 2».",
+    "fr": "Pour supprimer : « annuler le rappel 2 ».",
+    "de": "Zum Löschen: „Erinnerung löschen 2“."
+  },
+  "remind_done": {
+    "zh": "👍 已完成「{title}」{next}",
+    "en": "👍 Marked \"{title}\" done{next}",
+    "es": "✅ Hecho: {title}{next}",
+    "ja": "✅ 完了：{title}{next}",
+    "ko": "✅ 완료: {title}{next}",
+    "ar": "✅ تم: {title}{next}",
+    "fr": "✅ Fait : {title}{next}",
+    "de": "✅ Erledigt: {title}{next}"
+  },
+  "remind_done_next": {
+    "zh": "，下次 {when}。",
+    "en": ", next {when}.",
+    "es": " · Próxima vez: {when}",
+    "ja": "・次回 {when}",
+    "ko": " · 다음: {when}",
+    "ar": " · التالي: {when}",
+    "fr": " · Prochaine fois : {when}",
+    "de": " · Nächster Termin: {when}"
+  },
+  "remind_done_last": {
+    "zh": "，这个提醒结束了。",
+    "en": " — that was the last one.",
+    "es": " · Último aviso.",
+    "ja": "・これで終了です。",
+    "ko": " · 마지막 알림이에요.",
+    "ar": " · آخر تذكير.",
+    "fr": " · Dernier rappel.",
+    "de": " · Letzte Erinnerung."
+  },
+  "remind_nothing": {
+    "zh": "好的 👌",
+    "en": "Okay 👌",
+    "es": "De acuerdo 👌",
+    "ja": "了解しました 👌",
+    "ko": "알겠어요 👌",
+    "ar": "حسنًا 👌",
+    "fr": "D’accord 👌",
+    "de": "Alles klar 👌"
+  },
+  "remind_cancel_ok": {
+    "zh": "已取消提醒「{title}」。",
+    "en": "Cancelled the \"{title}\" reminder.",
+    "es": "Cancelado: {title}",
+    "ja": "解除しました：{title}",
+    "ko": "취소했어요: {title}",
+    "ar": "تم الإلغاء: {title}",
+    "fr": "Annulé : {title}",
+    "de": "Gelöscht: {title}"
+  },
+  "remind_cancel_none": {
+    "zh": "没找到这个提醒。发「提醒列表」看编号。",
+    "en": "Couldn't find that reminder. Text \"reminders\" to see the numbers.",
+    "es": "No encuentro ese recordatorio.",
+    "ja": "該当するリマインダーがありません。",
+    "ko": "해당 알림을 찾지 못했어요.",
+    "ar": "لم أجد هذا التذكير.",
+    "fr": "Rappel introuvable.",
+    "de": "Erinnerung nicht gefunden."
+  },
+  "remind_fire": {
+    "zh": "⏰ 提醒：{title}。做完回「好了」。",
+    "en": "⏰ Reminder: {title}. Reply \"done\" when finished.",
+    "es": "⏰ Recordatorio: {title}. Responde «hecho».",
+    "ja": "⏰ お知らせ：{title}。終わったら「完了」と返信してください。",
+    "ko": "⏰ 알림: {title}. 끝나면 ‘완료’를 보내세요.",
+    "ar": "⏰ تذكير: {title}. أرسل «تم» عند الانتهاء.",
+    "fr": "⏰ Rappel : {title}. Répondez « fait ».",
+    "de": "⏰ Erinnerung: {title}. Antworte mit „erledigt“."
+  },
+  "briefing_off": {
+    "zh": "好的，不再推每日早报（菜单 + 库存提醒）。想恢复回「早报开」。",
+    "en": "Okay, no more daily briefing (menu + low stock). Text \"briefing on\" to resume.",
+    "es": "Resumen desactivado.",
+    "ja": "朝の通知を停止しました。",
+    "ko": "아침 소식을 껐어요.",
+    "ar": "تم إيقاف الملخص.",
+    "fr": "Bulletin désactivé.",
+    "de": "Morgenbericht deaktiviert."
+  },
+  "briefing_on": {
+    "zh": "好的，每天早上推一份早报：今日菜单 + 快用完的东西。",
+    "en": "Okay — every morning you'll get today's menu plus anything running low.",
+    "es": "Resumen activado.",
+    "ja": "朝の通知を開始しました。",
+    "ko": "아침 소식을 켰어요.",
+    "ar": "تم تشغيل الملخص.",
+    "fr": "Bulletin activé.",
+    "de": "Morgenbericht aktiviert."
+  },
+  "chitchat": {
+    "en": "Happy to help! Want to check your pantry or plan dinner?",
+    "zh": "我在呢。想看看家里还有什么，还是安排晚饭？",
+    "es": "¡Aquí estoy! ¿Revisamos la despensa o preparamos la cena?",
+    "ja": "在庫を確認しますか？それとも夕食を考えましょうか？",
+    "ko": "재고를 볼까요, 저녁 메뉴를 정할까요?",
+    "ar": "هل نراجع المخزون أم نخطط للعشاء؟",
+    "fr": "On regarde les réserves ou on prépare le dîner ?",
+    "de": "Schauen wir in den Vorrat oder planen wir das Abendessen?"
+  }
+}

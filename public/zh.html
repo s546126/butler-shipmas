@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家庭管家 · 短信助手</title>
+<meta name="description" content="买了什么，发条短信就能记下。管家会算出家里还剩多少，用快过期的食材安排晚餐，到点提醒全家倒垃圾。">
+<meta property="og:title" content="家庭管家 · 短信助手">
+<meta property="og:description" content="买了什么，发条短信就能记下。管家会算出家里还剩多少，用快过期的食材安排晚餐，到点提醒全家倒垃圾。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://butler.vvtao.app/?lang=zh">
+<link rel="canonical" href="https://butler.vvtao.app/">
+<script>
+const supported=["en","zh","es","ja","ko","ar","fr","de"];
+const url=new URL(location.href);
+let saved;
+try { saved=localStorage.getItem('butler-language') } catch {}
+const browser=(navigator.languages?.[0] || navigator.language || '').toLowerCase().split('-')[0];
+const preferred=supported.includes(saved)?saved:supported.includes(browser)?browser:'en';
+if(!supported.includes(url.searchParams.get('lang')) && preferred!==document.documentElement.lang){
+ url.searchParams.set('lang',preferred);
+ location.replace(url);
+}
+function chooseLanguage(l){
+ try { localStorage.setItem('butler-language',l) } catch {}
+ url.searchParams.set('lang',l);
+ location.assign(url);
+}
+</script>
+<style>:root {
+  --blue: #006ad7;
+  --gray: #e9e9eb;
+  --ink: #1c1c1e;
+  --muted: #6b6b70;
+  --bg: #faf8f4;
+  --gold: #875e12;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: -apple-system, "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.55;
+}
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 56px 0 32px;
+}
+.badge {
+  display: inline-block;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+h1 {
+  font-size: 46px;
+  line-height: 1.08;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+h1 small {
+  display: block;
+  font-size: 22px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 10px;
+  letter-spacing: 0;
+}
+.lead {
+  font-size: 18px;
+  color: #3a3a3c;
+}
+.number {
+  display: inline-block;
+  margin: 18px 0 6px;
+  padding: 14px 22px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.phone {
+  background: #fff;
+  border-radius: 36px;
+  padding: 22px 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  border: 1px solid #eee;
+}
+.phone .bar {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14.5px;
+}
+.b {
+  max-width: 86%;
+  padding: 7px 12px;
+  border-radius: 18px;
+  white-space: pre-line;
+}
+.me {
+  align-self: flex-end;
+  background: var(--blue);
+  color: #fff;
+}
+.bot {
+  align-self: flex-start;
+  background: var(--gray);
+}
+.push {
+  align-self: flex-start;
+  background: #fff7e6;
+  border: 1px solid #f1dfb5;
+}
+section {
+  padding: 28px 0;
+  border-top: 1px solid #ece9e2;
+}
+h2 {
+  font-size: 26px;
+  margin: 0 0 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #ece9e2;
+  border-radius: 16px;
+  padding: 18px;
+}
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.card p {
+  margin: 0 0 8px;
+  color: #3a3a3c;
+  font-size: 15px;
+}
+.card code,
+td code,
+.promise code {
+  background: #f2f0ea;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+td,
+th {
+  text-align: start;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0ede6;
+  vertical-align: top;
+  font-size: 15px;
+}
+th {
+  background: #f6f4ee;
+  font-size: 14px;
+}
+.promise {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.promise div {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  border: 1px solid #ece9e2;
+  font-size: 15px;
+}
+footer {
+  color: var(--muted);
+  font-size: 13px;
+  padding-top: 24px;
+}
+@media (max-width: 800px) {
+  .hero,
+  .grid,
+  .promise {
+    grid-template-columns: 1fr;
+  }
+  h1 {
+    font-size: 36px;
+  }
+}
+
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 22px;
+}
+nav .badge {
+  margin: 0;
+}
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+}
+.language-picker svg {
+  position: absolute;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.language-picker svg:first-child {
+  inset-inline-start: 13px;
+}
+.language-picker svg:last-child {
+  inset-inline-end: 12px;
+}
+.language-picker select {
+  -webkit-appearance: none;
+  appearance: none;
+  field-sizing: content;
+  text-align: center;
+  text-align-last: center;
+  line-height: 1.3;
+  padding-inline: 38px 33px;
+  border-radius: 999px;
+}
+.language-picker select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.language-picker select:active {
+  background: #e7f2ff;
+}
+.card p {
+  margin-bottom: 12px;
+}
+.card code {
+  font: inherit;
+  font-size: 14px;
+  line-height: 2;
+}
+.hero > * {
+  min-width: 0;
+}
+body {
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] h1,
+[dir="rtl"] .badge {
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+[dir="rtl"] .number {
+  direction: ltr;
+}
+footer {
+  line-height: 1.7;
+}
+
+/* Local kitchen trial. Leave the SMS link and example visible without JS. */
+:where(.language-picker) select,
+#trial-open,
+#trial button,
+#trial input {
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d4d4db;
+  border-radius: 12px;
+  background: white;
+  color: var(--blue);
+  min-height: 44px;
+  padding: 8px 12px;
+}
+:where(.language-picker) select,
+#trial-open,
+#trial button {
+  cursor: pointer;
+  font-weight: 600;
+}
+#trial button:disabled {
+  cursor: default;
+  color: var(--muted);
+  border-style: dashed;
+}
+#trial-form button,
+#trial-open:not([hidden]) {
+  display: block;
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+#trial-open:not([hidden]) {
+  font-size: 18px;
+  padding: 14px 22px;
+  border-radius: 14px;
+}
+#trial-open:not([hidden]) + .number {
+  font-size: 18px;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: 8px;
+  padding: 12px 0;
+}
+#trial {
+  color: var(--ink);
+  background: #fff;
+  border: 0;
+  border-radius: 26px;
+  width: min(94vw, 510px);
+  max-height: 94dvh;
+  padding: clamp(14px, 4vw, 24px);
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 64px #0003;
+}
+#trial::backdrop {
+  background: #15182688;
+}
+.trial-top,
+.trial-choices,
+#trial-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trial-top h2 {
+  flex: 1;
+  font-size: 22px;
+  line-height: 1.2;
+  margin: 0;
+}
+#trial .trial-top button {
+  border: none;
+  padding: 6px;
+}
+#trial #trial-close {
+  font-size: 24px;
+  line-height: 1;
+  background: var(--gray);
+  color: var(--ink);
+  width: 44px;
+  border-radius: 50%;
+}
+#trial-local {
+  font-size: 14px;
+  margin: 4px 0 14px;
+  color: var(--muted);
+}
+.trial-stats {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  background: var(--bg);
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#trial-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: clamp(130px, 27dvh, 260px);
+  margin-block: 14px;
+  padding-inline: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.trial-choices {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+#trial .trial-choices button {
+  padding-inline: 10px;
+  font-size: 14px;
+  line-height: 1.3;
+  border-radius: 22px;
+  text-align: start;
+}
+#trial input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .language-picker select:hover {
+    border-color: var(--blue);
+    background: #f4f9ff;
+  }
+  #trial button:not([disabled]):hover,
+  #trial-open:hover {
+    filter: brightness(0.94);
+  }
+}
+</style>
+</head><body><main>
+<nav><span class="badge">家庭管家</span>
+<span class="language-picker">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+<select aria-label="语言" onchange="chooseLanguage(this.value)"><option lang="en" dir="auto" value="en">English</option><option lang="zh" dir="auto" value="zh" selected>中文</option><option lang="es" dir="auto" value="es">Español</option><option lang="ja" dir="auto" value="ja">日本語</option><option lang="ko" dir="auto" value="ko">한국어</option><option lang="ar" dir="auto" value="ar">العربية</option><option lang="fr" dir="auto" value="fr">Français</option><option lang="de" dir="auto" value="de">Deutsch</option></select>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+</span></nav>
+<div class="hero"><div><h1>发条短信，管好家里的事。</h1><p class="lead">买了什么，发条短信就能记下。管家会算出家里还剩多少，用快过期的食材安排晚餐，到点提醒全家倒垃圾。</p>
+<button id="trial-open" aria-haspopup="dialog" hidden>免手机号试用管家</button>
+<a dir="ltr" class="number" href="sms:+12054909563">+1 (205) 490-9563</a>
+<div class="note">发送「你好」开始。内测限 20 人，号码需先加入测试名单。随时发送「退订」停止接收。</div></div>
+<div class="phone" role="group" aria-label="短信对话示例"><div class="bar">短信对话示例</div><div class="chat"><div class="b me">买了12个鸡蛋和3个番茄</div>
+<div class="b bot">收到 ✅ 鸡蛋 +12，番茄 +3</div>
+<div class="b me">用了4个鸡蛋</div>
+<div class="b bot">剩 8 个鸡蛋，按最近用量还能吃约2天。</div>
+<div class="b me">明晚8点提醒倒垃圾</div>
+<div class="b bot">⏰ 明天 20:00 提醒倒垃圾。做完回「好了」。</div>
+<div class="b push">☀️ 家庭早报：今天吃番茄炒蛋。牛奶快用完了，已加入采购清单。</div>
+<div class="b me">下单</div>
+<div class="b bot">🛒 点开牛奶的购买链接，自行选店结账。</div></div></div></div>
+<section><h2>管家能做什么</h2><div class="grid">
+<div class="card"><h3>🥚 库存与消耗</h3><p>记录买入和用量，按平时的消耗速度估算还能用几天。</p><code>买了12个鸡蛋和3个番茄</code></div>
+<div class="card"><h3>🛒 买菜</h3><p>全家共用清单，可在 Instacart、DoorDash 或 Uber Eats 自行选店结账。</p><code>要买牛奶</code></div>
+<div class="card"><h3>🍳 每日菜单</h3><p>优先用快过期的食材。安排一周晚餐，缺什么就补什么。</p><code>今天吃什么</code></div>
+<div class="card"><h3>🥡 外卖</h3><p>今晚点什么？让管家推荐三道菜。</p><code>今晚点外卖</code></div>
+<div class="card"><h3>⏰ 琐事提醒</h3><p>交账单、换滤芯、做家务，都能设一次或循环提醒。</p><code>明晚8点提醒倒垃圾</code></div>
+<div class="card"><h3>👪 全家共享</h3><p>全家发到同一个号码，共用库存、清单、菜单和提醒。</p><code>邀请码</code></div>
+</div></section>
+<section><h2>可以这样发</h2><table>
+<tr><th scope="row">库存与消耗</th><td><bdi>买了12个鸡蛋和3个番茄</bdi> · <bdi>用了4个鸡蛋</bdi> · <bdi>家里还有什么</bdi> · <bdi>牛奶没了</bdi> · <bdi>鸡蛋还能吃几天</bdi></td></tr>
+<tr><th scope="row">买菜</th><td><bdi>要买牛奶</bdi> · <bdi>采购清单</bdi> · <bdi>下单</bdi></td></tr>
+<tr><th scope="row">每日菜单</th><td><bdi>今天吃什么</bdi> · <bdi>换一个</bdi> · <bdi>本周菜单</bdi> · <bdi>按菜单买菜</bdi></td></tr>
+<tr><th scope="row">外卖</th><td><bdi>今晚点外卖</bdi></td></tr>
+<tr><th scope="row">琐事提醒</th><td><bdi>明晚8点提醒倒垃圾</bdi> · <bdi>提醒列表</bdi> · <bdi>好了</bdi> · <bdi>取消提醒 2</bdi> · <bdi>早报关</bdi> · <bdi>早报开</bdi></td></tr>
+<tr><th scope="row">全家共享</th><td><bdi>邀请码</bdi> · <bdi>加入 ABC123</bdi> · <bdi>帮助</bdi></td></tr>
+</table></section>
+<footer>管家不会替你下单付款。仅在近期使用时推送早报，每天最多一次。保存短信和家庭记录，用于回复家人的请求。</footer>
+</main>
+<dialog id="trial" aria-labelledby="trial-title" aria-describedby="trial-local">
+<div class="trial-top">
+<h2 id="trial-title" tabindex="-1" autofocus>体验厨房小管家</h2>
+<button id="trial-reset">重新体验</button>
+<button id="trial-close" aria-label="关闭">×</button>
+</div>
+<p id="trial-local">仅在当前页面模拟，不会收发或保存短信。</p>
+<div class="trial-stats">
+<div>🏠 家里现有： <b id="trial-stock"></b></div>
+<div>🛒 要买： <b id="trial-list"></b></div>
+</div>
+<div id="trial-log" role="log" tabindex="0" aria-label="体验厨房小管家"></div>
+<div class="trial-choices"><button id="trial-buy">买了12个鸡蛋和3个番茄</button>
+<button id="trial-use">用了4个鸡蛋</button>
+<button id="trial-out">牛奶没了</button>
+<button id="trial-inventory">家里还有什么</button>
+<button id="trial-shopping">采购清单</button></div>
+<form id="trial-form" autocomplete="off">
+<input id="trial-input" type="text" maxlength="120" placeholder="买了12个鸡蛋和3个番茄" aria-label="点选下面的示例短信，也可以照着输入，试着改改数量。">
+<button>试试</button>
+</form></dialog>
+<script>
+(function mountTrial(t, create) {
+  const byId = (id) => document.getElementById(id);
+  const dialog = byId("trial");
+  if (typeof dialog.showModal !== "function") return;
+  const log = byId("trial-log");
+  const input = byId("trial-input");
+  const open = byId("trial-open");
+  let model;
+  function bubble(text, side) {
+    const row = document.createElement("div");
+    row.className = "b " + side;
+    row.dir = "auto";
+    row.textContent = text;
+    log.append(row);
+    if (log.childElementCount > 24) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function refresh() {
+    byId("trial-stock").textContent = model.stock() || "—";
+    byId("trial-list").textContent = model.groceries() || "—";
+    byId("trial-use").disabled = !model.canUse();
+    input.value = "";
+  }
+  function reset() {
+    model = create(t);
+    log.replaceChildren();
+    bubble(t.hint, "bot");
+    refresh();
+  }
+  function send(text) {
+    if (!text.trim()) return;
+    bubble(text.trim(), "me");
+    bubble(model.reply(text), "bot");
+    refresh();
+  }
+  for (const [key, text] of Object.entries(t.examples))
+    byId("trial-" + key).onclick = () => send(text);
+  byId("trial-reset").onclick = reset;
+  byId("trial-close").onclick = () => dialog.close();
+  byId("trial-form").onsubmit = (event) => {
+    event.preventDefault();
+    send(input.value);
+  };
+  open.onclick = () => {
+    dialog.showModal();
+    log.scrollTop = log.scrollHeight;
+  };
+  reset();
+  open.hidden = false;
+  if (location.hash === "#try") open.click();
+})({"try":"免手机号试用管家","title":"体验厨房小管家","local":"仅在当前页面模拟，不会收发或保存短信。","hint":"点选下面的示例短信，也可以照着输入，试着改改数量。","reset":"重新体验","close":"关闭","run":"试试","bought":"收到 ✅ {items}","bought_crossed":"已从采购清单划掉：{items}","used":"记下了：{items}","used_out_tail":"（{items} 用完了，已加入采购清单）","list_head":"🛒 要买：","list_empty":"采购清单是空的。","inv_empty":"库存还是空的。告诉我「买了…」或「家里有…」开始记录吧。","inv_head":"🏠 家里现有：","restock_soon":"按以往用量，以下物品可能在两天内用完，建议补货：{items}。","singlePurchases":[["买了1个鸡蛋","买了1鸡蛋"],["买了1个番茄","买了1番茄"]],"examples":{"buy":"买了12个鸡蛋和3个番茄","use":"用了4个鸡蛋","out":"牛奶没了","inventory":"家里还有什么","shopping":"采购清单"},"names":["鸡蛋","番茄","牛奶"]}, function kitchen(t, pantry = { eggs: 0, tomatoes: 0, used: 0 }, list = new Set()) {
+  const [egg, tomato, milk] = t.names;
+  const normalize = (s) => s.normalize("NFKC").toLowerCase()
+    .replace(/[٠-٩]/gu, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[’']/g, "'").replace(/(\d)\s+(?=\d)/g, "$1_")
+    .replace(/\s+/g, "").replace(/[?？!！。.]$/, "");
+  const pattern = (s) => normalize(s).replace(/[0-9]+/g, "#");
+  const format = (key, items) => t[key].replace("{items}", items);
+  const stock = () => [
+    pantry.eggs && egg + " × " + pantry.eggs, pantry.tomatoes && tomato + " × " + pantry.tomatoes,
+  ].filter(Boolean).join(" · ");
+  const groceries = () => [...list].join(" · ");
+  function reply(input) {
+    const command = Object.keys(t.examples).find(
+      (key) => pattern(t.examples[key]) === pattern(input),
+    );
+    const quantity = normalize(input).match(/[0-9]+/g)?.map(Number) ?? [];
+    if (
+      normalize(input).includes("#") ||
+      quantity.some((n) => n < 1 || n > 999) ||
+      (command === "buy" && quantity.length !== 2)
+    ) return t.hint;
+    // Support separate batches without forcing an unrelated second purchase.
+    if (!command && quantity.length === 1) {
+      const match = t.singlePurchases.findIndex((phrases) =>
+        phrases.some((phrase) => pattern(phrase) === pattern(input)),
+      );
+      if (match >= 0) {
+        const eggs = match === 0;
+        const name = eggs ? egg : tomato;
+        pantry[eggs ? "eggs" : "tomatoes"] += quantity[0];
+        return format("bought", name + " +" + quantity[0]) +
+          (list.delete(name) ? "\n" + format("bought_crossed", name) : "");
+      }
+    }
+    if (command === "buy") {
+      pantry.eggs += quantity[0];
+      pantry.tomatoes += quantity[1];
+      const added = egg + " +" + quantity[0] + " · " + tomato + " +" + quantity[1];
+      const crossed = [egg, tomato].filter((name) => list.delete(name));
+      return format("bought", added) +
+        (crossed.length ? "\n" + format("bought_crossed", crossed.join(" · ")) : "");
+    }
+    if (command === "use") {
+      if (!pantry.eggs) return t.examples.buy;
+      if (quantity.length !== 1 || quantity[0] > pantry.eggs) return t.inv_head + " " + stock();
+      pantry.eggs -= quantity[0];
+      pantry.used += quantity[0];
+      const result = format("used", egg + " −" + quantity[0]);
+      if (!pantry.eggs) {
+        list.add(egg);
+        return result + format("used_out_tail", egg);
+      }
+      // A demo represents one day's activity. Match pantry.ts's two-day hint.
+      return result + (pantry.eggs <= pantry.used * 2 ? "\n" + format("restock_soon", egg) : "");
+    }
+    if (command === "inventory") return stock() ? t.inv_head + " " + stock() : t.inv_empty;
+    if (command === "out") list.add(milk);
+    if (command === "shopping" || command === "out")
+      return list.size ? t.list_head + " " + groceries() : t.list_empty;
+    return t.hint;
+  }
+  return { reply, stock, groceries, canUse: () => pantry.eggs > 0 };
+});
+</script>
+</body></html>

@@ -1,0 +1,162 @@
+{
+  "low": {
+    "es": "Queda poco",
+    "ja": "残りわずか",
+    "ko": "얼마 안 남음",
+    "ar": "أوشك على النفاد",
+    "fr": "Bientôt épuisé",
+    "de": "Wird knapp"
+  },
+  "brief": {
+    "es": "Resumen matinal",
+    "ja": "朝のお知らせ",
+    "ko": "아침 소식",
+    "ar": "ملخص الصباح",
+    "fr": "Bulletin du matin",
+    "de": "Morgenbericht"
+  },
+  "soon": {
+    "es": "Usa pronto",
+    "ja": "早めに使ってください",
+    "ko": "먼저 사용하세요",
+    "ar": "استخدم قريبًا",
+    "fr": "À utiliser vite",
+    "de": "Bald verbrauchen"
+  },
+  "off": {
+    "es": "Envía «desactivar resumen» para parar.",
+    "ja": "停止は「朝の通知オフ」。",
+    "ko": "중지하려면 ‘아침 소식 끄기’를 보내세요.",
+    "ar": "للتوقف أرسل «إيقاف الملخص».",
+    "fr": "Envoyez « désactiver le bulletin » pour arrêter.",
+    "de": "Zum Abbestellen „Morgenbericht aus“ senden."
+  },
+  "left": {
+    "es": "Quedan",
+    "ja": "残り",
+    "ko": "남은 수량",
+    "ar": "المتبقي",
+    "fr": "Reste",
+    "de": "Übrig"
+  },
+  "total": {
+    "es": "Total",
+    "ja": "合計",
+    "ko": "합계",
+    "ar": "المجموع",
+    "fr": "Total",
+    "de": "Gesamt"
+  },
+  "empty": {
+    "es": "agotado",
+    "ja": "在庫切れ",
+    "ko": "재고 없음",
+    "ar": "نفد",
+    "fr": "épuisé",
+    "de": "aufgebraucht"
+  },
+  "usage": {
+    "es": "según el consumo",
+    "ja": "消費量より",
+    "ko": "소비량 기준",
+    "ar": "حسب الاستهلاك",
+    "fr": "selon la consommation",
+    "de": "nach Verbrauch"
+  },
+  "cycle": {
+    "es": "según las compras",
+    "ja": "購入間隔より",
+    "ko": "구매 주기 기준",
+    "ar": "حسب المشتريات",
+    "fr": "selon les achats",
+    "de": "nach Einkaufsrhythmus"
+  },
+  "cart": {
+    "es": "Lista de compras",
+    "ja": "買い物リスト",
+    "ko": "장보기 목록",
+    "ar": "قائمة التسوق",
+    "fr": "Liste de courses",
+    "de": "Einkaufsliste"
+  },
+  "search": {
+    "es": "Busca en la aplicación",
+    "ja": "アプリで検索",
+    "ko": "앱에서 검색",
+    "ar": "ابحث في التطبيق",
+    "fr": "Recherchez dans l’application",
+    "de": "In der App suchen"
+  },
+  "more": {
+    "es": "También",
+    "ja": "ほか",
+    "ko": "추가",
+    "ar": "أيضًا",
+    "fr": "Aussi",
+    "de": "Außerdem"
+  },
+  "other": {
+    "es": "Otras tiendas",
+    "ja": "ほかの店",
+    "ko": "다른 매장",
+    "ar": "متاجر أخرى",
+    "fr": "Autres magasins",
+    "de": "Andere Geschäfte"
+  },
+  "daily": {
+    "es": "Cada día",
+    "ja": "毎日",
+    "ko": "매일",
+    "ar": "يوميًا",
+    "fr": "Chaque jour",
+    "de": "Täglich"
+  },
+  "weekly": {
+    "es": "Cada semana",
+    "ja": "毎週",
+    "ko": "매주",
+    "ar": "أسبوعيًا",
+    "fr": "Chaque semaine",
+    "de": "Wöchentlich"
+  },
+  "monthly": {
+    "es": "Día del mes",
+    "ja": "毎月の日付",
+    "ko": "매월 날짜",
+    "ar": "يوم الشهر",
+    "fr": "Jour du mois",
+    "de": "Tag im Monat"
+  },
+  "every": {
+    "es": "Intervalo",
+    "ja": "間隔",
+    "ko": "간격",
+    "ar": "الفاصل",
+    "fr": "Intervalle",
+    "de": "Abstand"
+  },
+  "next": {
+    "es": "Próxima vez",
+    "ja": "次回",
+    "ko": "다음",
+    "ar": "التالي",
+    "fr": "Prochaine fois",
+    "de": "Nächster Termin"
+  },
+  "trash": {
+    "es": "sacar la basura",
+    "ja": "ゴミ出し",
+    "ko": "쓰레기 버리기",
+    "ar": "إخراج القمامة",
+    "fr": "sortir les poubelles",
+    "de": "Müll rausbringen"
+  },
+  "filter": {
+    "es": "cambiar el filtro de agua",
+    "ja": "浄水器のフィルター交換",
+    "ko": "정수기 필터 교체",
+    "ar": "تغيير فلتر المياه",
+    "fr": "changer le filtre à eau",
+    "de": "Wasserfilter wechseln"
+  }
+}

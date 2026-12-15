@@ -1,0 +1,338 @@
+{
+  "en": {
+    "start": [
+      "Started a trial",
+      "Sent shopping instructions"
+    ],
+    "need": [
+      "Requested a grocery",
+      "Updated the shopping list"
+    ],
+    "out": [
+      "Ran out of an item",
+      "Added it to the shopping list"
+    ],
+    "shopping": [
+      "Asked for the list",
+      "Returned the current list"
+    ],
+    "bought": [
+      "Reported a purchase",
+      "Updated stock and checked the list"
+    ],
+    "used": [
+      "Used groceries",
+      "Checked what needs restocking"
+    ],
+    "inventory": [
+      "Asked about stock",
+      "Returned a pantry summary"
+    ],
+    "join": [
+      "Requested to join",
+      "Returned a membership decision"
+    ],
+    "invite": [
+      "Requested a family code",
+      "Replied privately"
+    ],
+    "help": [
+      "Asked Butler",
+      "Sent instructions"
+    ]
+  },
+  "zh": {
+    "start": [
+      "开始试玩",
+      "已回复采购用法"
+    ],
+    "need": [
+      "添加待买项",
+      "已更新清单"
+    ],
+    "out": [
+      "报用完",
+      "已加入采购清单"
+    ],
+    "shopping": [
+      "查询清单",
+      "已回复当前清单"
+    ],
+    "bought": [
+      "报告买回",
+      "已更新库存并核对清单"
+    ],
+    "used": [
+      "报告用量",
+      "已检查补货需求"
+    ],
+    "inventory": [
+      "查询库存",
+      "已回复库存摘要"
+    ],
+    "join": [
+      "申请加入",
+      "已回复结果"
+    ],
+    "invite": [
+      "请求邀请码",
+      "已私下回复"
+    ],
+    "help": [
+      "咨询 Butler",
+      "已回复使用说明"
+    ]
+  },
+  "es": {
+    "start": [
+      "Inicio",
+      "Instrucciones enviadas"
+    ],
+    "need": [
+      "Nuevo producto",
+      "Lista actualizada"
+    ],
+    "out": [
+      "Producto agotado",
+      "Añadido a la lista"
+    ],
+    "shopping": [
+      "Consulta",
+      "Lista enviada"
+    ],
+    "bought": [
+      "Compra",
+      "Stock actualizado"
+    ],
+    "used": [
+      "Consumo",
+      "Reposición revisada"
+    ],
+    "inventory": [
+      "Consulta",
+      "Resumen de existencias"
+    ],
+    "join": [
+      "Solicitud de acceso",
+      "Resultado enviado"
+    ],
+    "invite": [
+      "Código solicitado",
+      "Respuesta privada"
+    ],
+    "help": [
+      "Consulta",
+      "Ayuda enviada"
+    ]
+  },
+  "ja": {
+    "start": [
+      "体験開始",
+      "使い方を返信"
+    ],
+    "need": [
+      "買い物の追加",
+      "リストを更新"
+    ],
+    "out": [
+      "使い切り",
+      "リストに追加"
+    ],
+    "shopping": [
+      "リストの確認",
+      "最新のリストを返信"
+    ],
+    "bought": [
+      "購入報告",
+      "在庫を更新"
+    ],
+    "used": [
+      "使用報告",
+      "補充を確認"
+    ],
+    "inventory": [
+      "在庫の確認",
+      "在庫概要を返信"
+    ],
+    "join": [
+      "参加申請",
+      "結果を返信"
+    ],
+    "invite": [
+      "招待コードの要求",
+      "個別に返信"
+    ],
+    "help": [
+      "質問",
+      "使い方を返信"
+    ]
+  },
+  "ko": {
+    "start": [
+      "체험 시작",
+      "사용법 안내"
+    ],
+    "need": [
+      "상품 추가",
+      "목록 갱신"
+    ],
+    "out": [
+      "소진",
+      "목록에 추가"
+    ],
+    "shopping": [
+      "목록 요청",
+      "최신 목록 전송"
+    ],
+    "bought": [
+      "구매 완료",
+      "재고 갱신"
+    ],
+    "used": [
+      "사용",
+      "보충 확인"
+    ],
+    "inventory": [
+      "재고 요청",
+      "재고 요약 전송"
+    ],
+    "join": [
+      "참여 요청",
+      "결과 전송"
+    ],
+    "invite": [
+      "초대 코드 요청",
+      "개인 답장"
+    ],
+    "help": [
+      "문의",
+      "사용법 안내"
+    ]
+  },
+  "ar": {
+    "start": [
+      "بدء التجربة",
+      "أُرسلت التعليمات"
+    ],
+    "need": [
+      "طلب منتج",
+      "حُدّثت القائمة"
+    ],
+    "out": [
+      "نفاد منتج",
+      "أُضيف للقائمة"
+    ],
+    "shopping": [
+      "طلب القائمة",
+      "أُرسلت القائمة"
+    ],
+    "bought": [
+      "شراء",
+      "حُدّث المخزون"
+    ],
+    "used": [
+      "استهلاك",
+      "فُحص النقص"
+    ],
+    "inventory": [
+      "سؤال عن المخزون",
+      "أُرسل الملخّص"
+    ],
+    "join": [
+      "طلب انضمام",
+      "أُرسلت النتيجة"
+    ],
+    "invite": [
+      "طلب رمز",
+      "رد خاص"
+    ],
+    "help": [
+      "استفسار",
+      "أُرسلت تعليمات"
+    ]
+  },
+  "fr": {
+    "start": [
+      "Début du test",
+      "Mode d’emploi envoyé"
+    ],
+    "need": [
+      "Ajout demandé",
+      "Liste à jour"
+    ],
+    "out": [
+      "Produit épuisé",
+      "Ajouté à la liste"
+    ],
+    "shopping": [
+      "Liste demandée",
+      "Liste envoyée"
+    ],
+    "bought": [
+      "Achat",
+      "Stock mis à jour"
+    ],
+    "used": [
+      "Consommation",
+      "Besoins vérifiés"
+    ],
+    "inventory": [
+      "Stock demandé",
+      "Résumé envoyé"
+    ],
+    "join": [
+      "Demande d’accès",
+      "Résultat envoyé"
+    ],
+    "invite": [
+      "Code demandé",
+      "Réponse privée"
+    ],
+    "help": [
+      "Question",
+      "Aide envoyée"
+    ]
+  },
+  "de": {
+    "start": [
+      "Test gestartet",
+      "Anleitung gesendet"
+    ],
+    "need": [
+      "Artikel angefragt",
+      "Liste aktualisiert"
+    ],
+    "out": [
+      "Aufgebraucht",
+      "Auf die Liste gesetzt"
+    ],
+    "shopping": [
+      "Liste angefragt",
+      "Liste gesendet"
+    ],
+    "bought": [
+      "Einkauf",
+      "Bestand aktualisiert"
+    ],
+    "used": [
+      "Verbrauch",
+      "Bedarf geprüft"
+    ],
+    "inventory": [
+      "Vorrat angefragt",
+      "Übersicht gesendet"
+    ],
+    "join": [
+      "Beitritt angefragt",
+      "Ergebnis gesendet"
+    ],
+    "invite": [
+      "Code angefragt",
+      "Privat beantwortet"
+    ],
+    "help": [
+      "Frage",
+      "Anleitung gesendet"
+    ]
+  }
+}

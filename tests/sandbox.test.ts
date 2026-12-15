@@ -1,0 +1,531 @@
+import activity from "../src/event-activity.json";
+import { readFileSync } from "node:fs";
+import languages from "../src/languages.json";
+import copy from "../src/event-copy.json";
+import { trialCopy } from "../scripts/trial.mjs";
+import { tripShortcut } from "../scripts/event-shortcuts.mjs";
+import { it, expect, vi, afterEach } from "vitest";
+import { createHmac, randomBytes } from "node:crypto";
+import { fixture } from "./setup";
+import worker from "../src/event";
+import { eventOrigin } from "../src/event-redirect";
+import { Postgres } from "../src/postgres";
+
+const line = "+12025550100",
+  sender = "+12025550101",
+  guest = "+12025550102";
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+function setup(pg = "") {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-15T12:00:00Z"));
+  const f = fixture(),
+    key = randomBytes(32);
+  if (!pg) {
+    vi.spyOn(Postgres.prototype, "prepare").mockImplementation((q) =>
+      f.env.DB.prepare(
+        q.startsWith("SELECT current_database()")
+          ? "SELECT 1 AS staging"
+          : q.startsWith("BEGIN ")
+            ? "BEGIN"
+            : q,
+      ),
+    );
+  }
+  const messages: string[] = [],
+    counts: string[] = [];
+  const env = {
+    ASSETS: f.env.ASSETS,
+    SANDBOX_LINE: line,
+    SANDBOX_ENABLED: "true",
+    HYPERDRIVE: { connectionString: pg || "unused" },
+    SANDBOX_MEMBER_KEY: randomBytes(32).toString("hex"),
+    SANDBOX_LINQ_WEBHOOK_SECRET: "whsec_" + key.toString("base64"),
+    SANDBOX_LINQ_API_KEY: "only-a-fixture",
+    MS_INGEST_KEY: "only-a-test",
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith("/capability/check_imessage"))
+        return Response.json({ address: sender, available: true });
+      if (url.endsWith("/polls")) {
+        const options = JSON.parse(String(init.body)).poll.options;
+        return Response.json({
+          message_id: "poll-one",
+          chat_id: "trialchat-" + sender,
+          poll: {
+            options: options.map((o: any, i: number) => ({
+              ...o,
+              option_id: "opt" + i,
+            })),
+          },
+        });
+      }
+      if (url.startsWith("https://api.linqapp.com/api/partner/v3/chats/"))
+        messages.push(JSON.parse(String(init.body)).message.parts[0].value);
+      else if (url === "https://app.merryshipmas.com/api/v1/public/users")
+        counts.push(String(init.body));
+      else throw Error("Disallowed network call");
+      return Response.json({});
+    }),
+  );
+  const request = (path: string, body?: string, headers = {}) =>
+    worker.fetch(
+      new Request(eventOrigin + path, {
+        method: body ? "POST" : "GET",
+        headers,
+        body,
+      }),
+      env,
+    );
+  function event(value: string, from = sender) {
+    return {
+      event_id: crypto.randomUUID(),
+      event_type: "message.received",
+      webhook_version: "2026-02-03",
+      data: {
+        chat: {
+          id: "trialchat-" + from,
+          is_group: false,
+          owner_handle: { handle: line, is_me: true },
+        },
+        direction: "inbound",
+        sender_handle: { handle: from, is_me: false },
+        parts: [{ type: "text", value }],
+      },
+    };
+  }
+  const post = (e: unknown, age = 0) => {
+    const body = JSON.stringify(e),
+      ts = String(Math.floor(Date.now() / 1000) - age),
+      id = crypto.randomUUID();
+    return request("/linq/event/webhook?version=2026-02-03", body, {
+      "webhook-id": id,
+      "webhook-timestamp": ts,
+      "webhook-signature":
+        "v1," +
+        createHmac("sha256", key)
+          .update(id + "." + ts + "." + body)
+          .digest("base64"),
+    });
+  };
+  const say = async (text: string, who = sender) => {
+    const n = messages.length;
+    expect((await post(event(text, who))).status).toBe(200);
+    return messages[n];
+  };
+  return { ...f, env, request, post, event, say, messages, counts };
+}
+
+it("before activation there is no fabricated traffic and no live or mock SMS path", async () => {
+  const { env, request, post, event } = setup();
+  env.SANDBOX_ENABLED = "false";
+  expect(await (await request("/api/health")).json()).toEqual({
+    ok: true,
+    smsConfigured: false,
+  });
+  expect(await (await request("/")).text()).toContain(
+    "Auto-replies are still being set up",
+  );
+  const assigned = env.SANDBOX_LINE;
+  env.SANDBOX_LINE = "";
+  expect(await (await request("/")).text()).not.toContain("sms:");
+  env.SANDBOX_LINE = assigned;
+  expect((await post(event("START"))).status).toBe(503);
+  expect((await request("/mock/message", "{}")).status).toBe(410);
+  expect(await (await request("/api/turns")).json()).toEqual({ turns: [] });
+  expect(fetch).not.toHaveBeenCalled();
+  env.SANDBOX_ENABLED = "true";
+  expect(await (await request("/")).text()).toContain(
+    "sms:" + line + "?&amp;body=START",
+  );
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2027-01-02T08:00:00Z"));
+  expect((await post(event("start"))).status).toBe(503);
+});
+it("isolates browser trials from the signed, counted flow", async () => {
+  const { request, rows } = setup();
+  const preview = (message: unknown, history: string[] = []) =>
+    request("/api/brain", JSON.stringify({ message, history }), {
+      "content-type": "application/json",
+    });
+  const reply = async (message: string, history: string[] = []) =>
+    (await (await preview(message, history)).json()).reply;
+  expect(await reply("Shopping list", ["Out of eggs"])).toMatch(/egg/i);
+  expect(
+    await reply("Shopping list", [
+      "Bought 12 eggs and 3 tomatoes",
+      "Used 12 eggs",
+    ]),
+  ).toMatch(/egg/i);
+  expect(
+    await reply("Shopping list", ["Out of eggs", "Bought 12 eggs"]),
+  ).toMatch(/empty/i);
+  expect(await reply("采购清单", ["鸡蛋没了"])).toContain("鸡蛋");
+  expect(await reply("采购清单")).toContain("空");
+  expect((await preview({})).status).toBe(400);
+  expect((await preview("a".repeat(4200))).status).toBe(413);
+  expect(rows("SELECT * FROM members")).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+});
+it("requires a current signature and the subscribed private destination", async () => {
+  const { request, rows, event, post } = setup();
+  expect((await request("/linq/event/webhook", "{}")).status).toBe(401);
+  expect((await post(event("START"), 600)).status).toBe(401);
+  for (const patch of [
+    { is_group: true },
+    { owner_handle: { handle: guest } },
+  ]) {
+    const e = event("start");
+    Object.assign(e.data.chat, patch);
+    expect((await post(e)).status).toBe(200);
+  }
+  const e = event("out of eggs");
+  e.data.direction = "outbound";
+  await post(e);
+  expect(rows("SELECT * FROM events")).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+});
+async function scenario(pg = "") {
+  const { say, post, event, request, messages, counts, rows } = setup(pg);
+  expect(await say("START")).toContain("Out of eggs");
+  expect(await say("鸡蛋没了")).toContain("鸡蛋");
+  expect(messages.at(-1)).not.toContain("Instacart");
+  expect(await say("Shopping list", guest)).toMatch(/empty/i);
+  const invite = await say("邀请码");
+  const code = invite.match(/[A-Z2-9]{6}/)?.[0];
+  expect(code).toBeTruthy();
+  expect(await say("join " + code, guest)).toMatch(/Joined/);
+  expect(await say("Shopping list", guest)).toMatch(/egg/i);
+  const e = event("Bought 12 eggs", guest);
+  const before = messages.length;
+  // Fileless SQLite uses one connection. Exercise simultaneous requests
+  // against distinct PostgreSQL connections in the integration run.
+  const results = pg
+    ? await Promise.all([post(e), post(e)])
+    : [await post(e), await post(e)];
+  expect(results.map((r) => r.status)).toEqual([200, 200]);
+  expect(messages.length).toBe(before + 1);
+  expect(await say("采购清单")).toContain("空");
+  expect(await say("家里还有什么")).toContain("12");
+  expect(await say("stop")).toBeUndefined();
+  expect(await say("Bought 6 eggs")).toBeUndefined();
+  expect(await say("START")).toContain("Out of eggs");
+  expect(await say("家里还有什么")).toContain("12");
+  if (pg) {
+    await say("牛奶没了");
+    const link = await say("导出采购清单");
+    const token = link.split("#")[1].split("\n")[0];
+    const check = async (checked?: string[]) =>
+      (
+        await request("/checklist", JSON.stringify({ token, checked }), {
+          "content-type": "application/json",
+        })
+      ).json();
+    const items = (await check()).items;
+    expect(items).toHaveLength(1);
+    expect((await check([items[0].id])).items).toEqual([]);
+    await say("家里还有什么");
+  }
+  const turns = await (await request("/api/turns")).json();
+  expect(turns.turns).toHaveLength(5);
+  expect(turns.turns.at(-1).reply).toContain("pantry");
+  expect(counts.length).toEqual(messages.length);
+  expect(counts[0]).toEqual(counts[1]);
+  expect(counts[0]).not.toEqual(counts[2]);
+  const publicData = JSON.stringify([turns, counts]);
+  for (const v of [
+    sender,
+    guest,
+    code,
+    "鸡蛋",
+    "trialchat",
+    "Bought 12",
+    "only-a-test",
+  ])
+    expect(publicData).not.toContain(v);
+  if (!pg) {
+    const logs = JSON.stringify([
+      ...rows("select * from members"),
+      ...rows("select * from messages"),
+    ]);
+    expect(logs).not.toContain("1202555");
+    expect(logs).not.toContain("trialchat-");
+  }
+}
+it("two signed senders restock together, deduplicate, opt out and leave only safe summaries", () =>
+  scenario());
+const port = process.env.BUTLER_SANDBOX_LOCAL_PG_PORT;
+it.runIf(port)(
+  "local PostgreSQL 16 sandbox on the signed Worker entry",
+  async () => {
+    if (!/^\d{4,5}$/.test(port!))
+      throw Error("Expected a local temporary port");
+    await scenario(
+      "postgresql://butler_app:local-test-only@127.0.0.1:" +
+        port +
+        "/butler_stage",
+    );
+  },
+  15000,
+);
+
+it("rolls back event deduplication with failed pantry writes and never counts a failed send", async () => {
+  const { sql, event, post, rows, counts, messages, request } = setup();
+  sql.exec(
+    "CREATE TRIGGER fail_write BEFORE INSERT ON shopping BEGIN SELECT RAISE(ABORT,'rollback'); END;",
+  );
+  const e = event("out of eggs");
+  expect((await post(e)).status).toBe(503);
+  expect(rows("SELECT * FROM events")).toHaveLength(0);
+  expect(rows("SELECT * FROM members")).toHaveLength(0);
+  expect(messages).toHaveLength(0);
+  sql.exec("DROP TRIGGER fail_write");
+  vi.mocked(fetch).mockResolvedValueOnce(
+    new Response("failed", { status: 503 }),
+  );
+  expect((await post(e)).status).toBe(200);
+  expect(rows("SELECT * FROM shopping")).toHaveLength(1);
+  expect(counts).toHaveLength(0);
+  expect(await (await request("/api/turns")).json()).toEqual({ turns: [] });
+});
+
+it("shows bilingual shortcut scenes without opening the private store APIs", async () => {
+  const { request, env, rows } = setup();
+  for (const [lang, query, arrive, leave] of [
+    ["en", "Shopping list", "Arrive · List", "Leave · Photo"],
+    ["zh", "采购清单", "查清单", "离店提醒拍照"],
+  ]) {
+    const doc = await (await request("/?lang=" + lang)).text();
+    const guide = doc
+      .split('<section id="shortcuts"')[1]
+      .split("</section>")[0];
+    expect(guide).toContain(arrive);
+    expect(guide).toContain('id="sc-store"');
+    expect(guide).toContain('type="search"');
+    expect(guide).not.toContain("<select");
+    expect(guide).toContain("https://maps.apple.com/");
+    expect(guide).not.toContain("<iframe");
+    expect(doc).toContain("/manifest.webmanifest");
+    expect(guide).toContain(leave);
+    expect(guide).toContain('aria-controls="sc-arrive"');
+    expect(guide).toContain('aria-controls="sc-leave"');
+    expect(guide).toContain(
+      `sms:${line}?&amp;body=${encodeURIComponent(query)}`,
+    );
+    expect(guide).not.toMatch(
+      /\/(?:stores|export|arrive)\b|<form|<script|geolocation|type="file"/,
+    );
+    expect(doc.indexOf('id="shortcuts"')).toBeLessThan(
+      doc.indexOf('id="examples"'),
+    );
+  }
+  env.SANDBOX_ENABLED = "false";
+  expect(await (await request("/")).text()).not.toContain('class="sc-query"');
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2027-01-02T08:00:00Z"));
+  env.SANDBOX_ENABLED = "true";
+  const expired = await (await request("/?lang=zh")).text();
+  expect(expired).not.toContain("sms:");
+  expect(expired).not.toContain(line);
+  expect(expired).toContain("短信暂不可用");
+  expect(rows("SELECT * FROM members")).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("links the live line to a single contact and refuses expired or inactive files", async () => {
+  const { env, request, rows } = setup();
+  const url = "/Butler.vcf";
+  const vcf = await request(url + "?line=+12025550999");
+  expect(vcf.headers.get("Content-Type")).toContain("text/vcard");
+  expect(vcf.headers.get("cache-control")).toBe("no-store");
+  expect(await vcf.text()).toBe(
+    [
+      "BEGIN:VCARD",
+      "VERSION:3.0",
+      "N:;Butler;;;",
+      "FN:Butler",
+      "TEL;TYPE=CELL:" + line,
+      "END:VCARD",
+      "",
+    ].join("\r\n"),
+  );
+  const head = await worker.fetch(
+    new Request(eventOrigin + url, { method: "HEAD" }),
+    env,
+  );
+  expect(head.status).toBe(200);
+  expect(await head.text()).toBe("");
+  expect((await request(url, "{}")).ok).toBe(false);
+  expect((await request("/Butler-Arrive-xx.shortcut")).ok).toBe(false);
+  for (const path of [url, "/Butler-Arrive-en.shortcut"]) {
+    env.SANDBOX_ENABLED = "false";
+    expect((await request(path)).status).toBe(410);
+    env.SANDBOX_ENABLED = "true";
+    env.SANDBOX_LINE = line + "\r\nFN:test";
+    expect((await request(path)).status).toBe(410);
+    env.SANDBOX_LINE = line;
+  }
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2027-01-02T08:00:00Z"));
+  expect((await request(url)).status).toBe(410);
+  expect((await request("/Butler-Leave-zh.shortcut")).status).toBe(410);
+  expect(await (await request("/")).text()).not.toMatch(
+    /href="[^"]+\.(shortcut|vcf)"/,
+  );
+  expect(rows("SELECT * FROM members")).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it.each(Object.keys(languages))(
+  "serves a complete %s trip, files and shopping trial",
+  async (lang) => {
+    const { env, request, rows } = setup();
+    const t = trialCopy(lang);
+    env.ASSETS.fetch = async (url: URL) =>
+      new Response(readFileSync("sandbox-assets" + url.pathname));
+    const doc = await (await request("/?lang=" + lang)).text();
+    expect(doc).toContain(
+      `<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`,
+    );
+    expect(doc.match(/href="\?lang=/g)).toHaveLength(8);
+    expect(doc).toContain('href="/Butler.vcf"');
+    expect(doc).toContain(
+      `sms:${line}?&amp;body=${encodeURIComponent(t.examples.shopping)}`,
+    );
+    expect(doc).not.toMatch(/undefined|\[object Object\]/);
+    for (const arrive of [true, false]) {
+      const path =
+        "/Butler-" + (arrive ? "Arrive" : "Leave") + "-" + lang + ".shortcut";
+      expect(doc).toContain(`href="${path}"`);
+      const file = await request(path);
+      expect(file.status).toBe(200);
+      expect(file.headers.get("content-disposition")).toContain(path.slice(1));
+      const bytes = Buffer.from(await file.arrayBuffer());
+      expect(bytes.toString("ascii", 0, 4)).toBe("AEA1");
+      expect(bytes.equals(readFileSync("sandbox-assets" + path))).toBe(true);
+      const actions = tripShortcut(lang, arrive).WFWorkflowActions;
+      expect(
+        actions.map((a) => a.WFWorkflowActionIdentifier.split(".").pop()),
+      ).toEqual(arrive ? ["url", "openurl"] : ["notification"]);
+      expect(JSON.stringify(actions)).toContain(
+        arrive
+          ? eventOrigin + "/?lang=" + lang + "#at-store"
+          : copy[lang].reminder,
+      );
+    }
+    const history: string[] = [];
+    const say = async (message: string) => {
+      const res = await request(
+        "/api/brain",
+        JSON.stringify({ lang, message, history }),
+        { "content-type": "application/json" },
+      );
+      history.push(message);
+      return (await res.json()).reply;
+    };
+    const examples = Array.from(
+      doc
+        .split('<div id="examples">')[1]
+        .split("</div>")[0]
+        .matchAll(/<button>([^<]+)<\/button>/g),
+      (m) => m[1],
+    );
+    expect(examples).toHaveLength(5);
+    expect(await say(examples[0])).toContain("12");
+    expect(await say(examples[1])).toContain(t.names[0]);
+    expect(await say(examples[2])).toBe(t.list_head + " " + t.names[0]);
+    expect(await say(examples[3])).toContain("+6");
+    expect(await say(examples[4])).toContain(t.names[0] + " × 6");
+    expect(await say(examples[2])).toBe(t.list_empty);
+    expect(rows("SELECT * FROM members")).toHaveLength(0);
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
+
+it.each(Object.keys(languages))(
+  "recognizes the %s SMS draft through the mock webhook",
+  async (lang) => {
+    const { say, request } = setup();
+    await say(trialCopy(lang).examples.shopping);
+    const { turns } = await (await request("/api/turns")).json();
+    expect(turns[0]?.user).toBe("Asked for the list");
+    const localized = await (await request("/api/turns?lang=" + lang)).json();
+    expect(localized.turns[0].reply).toBe(activity[lang].shopping[1]);
+  },
+);
+
+it("exports from the event line, accepts a vote once and revokes private access on STOP", async () => {
+  const { say, request, post, event, messages, rows } = setup();
+  await say("鸡蛋没了");
+  const msg = event("导出采购清单");
+  Object.assign(msg.data, { service: "iMessage" });
+  expect((await post(msg)).status).toBe(200);
+  const answer = messages.at(-1)!;
+  expect(answer).toContain("按商店");
+  const token = answer.match(/checklist#([\w-]{43})/)![1];
+  const read = (checked?: string[]) =>
+    request("/checklist", JSON.stringify({ token, checked }), {
+      "content-type": "application/json",
+    });
+  const list = await (await read()).json();
+  expect(list.items[0].title).toContain("鸡蛋");
+  const vote = {
+    ...msg,
+    event_id: crypto.randomUUID(),
+    event_type: "poll.vote.added",
+    data: {
+      ...msg.data,
+      chat: { ...msg.data.chat, owner_handle: null },
+      message_id: "poll-one",
+      option_id: "opt0",
+    },
+  };
+  const n = messages.length;
+  await post({
+    ...vote,
+    event_id: crypto.randomUUID(),
+    data: { ...vote.data, chat: { ...vote.data.chat, id: "wrong" } },
+  });
+  expect(messages).toHaveLength(n);
+  await post(vote);
+  await post({ ...vote, event_id: crypto.randomUUID() });
+  expect(messages).toHaveLength(n + 1);
+  expect(messages.at(-1)).toContain("/checklist#");
+  await say("牛奶没了", guest);
+  const foreign = rows("SELECT export_id FROM shopping WHERE key='milk'")[0]
+    .export_id;
+  expect(
+    (await (await read([foreign, list.items[0].id])).json()).items,
+  ).toEqual([]);
+  expect(await say("采购清单", guest)).toContain("牛奶");
+  await say("STOP");
+  await say("START");
+  expect((await read()).status).toBe(410);
+});
+it("shows a local interactive demo and supports number replies without polls", async () => {
+  const { request, say } = setup();
+  const page = await (await request("/?lang=zh")).text();
+  expect(page).toContain('type="checkbox"');
+  expect(page).toContain(encodeURIComponent("导出采购清单"));
+  expect(await say("Export shopping list")).toContain("/checklist#");
+  expect(await say("1")).toContain("/checklist#");
+  expect(await say("1")).toBeUndefined();
+});
+
+it("checks store scope again when an item moves and rejects expired sync", async () => {
+  const { say, request } = setup();
+  await say("鸡蛋没了");
+  await say("设置商店 鸡蛋 = A");
+  const link = await say("按商店导出采购清单：A");
+  const token = link.split("#")[1];
+  const sync = (checked?: string[]) =>
+    request("/checklist", JSON.stringify({ token, checked }), {
+      "content-type": "application/json",
+    });
+  const id = (await (await sync()).json()).items[0].id;
+  await say("设置商店 鸡蛋 = B");
+  expect((await (await sync([id])).json()).items).toEqual([]);
+  expect(await say("采购清单")).toContain("鸡蛋");
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 601000);
+  expect((await sync([id])).status).toBe(410);
+});

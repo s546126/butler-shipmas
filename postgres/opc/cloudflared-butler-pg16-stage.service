@@ -1,0 +1,13 @@
+[Unit]
+Description=Butler PG16 staging private tunnel
+
+[Service]
+ExecStart=%h/.local/bin/cloudflared tunnel --config %h/butler-pg16-stage/tunnel.yml --no-autoupdate --metrics 127.0.0.1:0 run --token-file %h/butler-pg16-stage/tunnel.token
+Restart=on-failure
+RestartSec=15s
+NoNewPrivileges=true
+MemoryMax=160M
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,58 @@
+name: butler-pg16-stage
+services:
+  db:
+    image: postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    container_name: butler-pg16-stage
+    user: postgres
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 80
+    stop_grace_period: 45s
+    networks: [loopback]
+    ports: ["127.0.0.1:55436:5432"]
+    volumes: ["data:/var/lib/postgresql/data"]
+    command:
+      - postgres
+      - -c
+      - listen_addresses=*
+      - -c
+      - ssl=on
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - max_connections=24
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_wal_size=256MB
+      - -c
+      - min_wal_size=48MB
+      - -c
+      - log_min_error_statement=panic
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "butler_stage"]
+      start_interval: 3s
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"
+volumes:
+  data:
+networks:
+  loopback:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: "127.0.0.1"
+      com.docker.network.bridge.enable_icc: "false"

@@ -1,0 +1,58 @@
+import { applePage } from "./apple-page";
+import { contactPath, shortcutPath } from "./event-files";
+import redirect, { eventOrigin, gone } from "./event-redirect";
+import sandbox, { type Settings } from "./sandbox";
+
+type EventEnv = Omit<Settings, "LINQ_API_KEY" | "LINQ_WEBHOOK_SECRET"> & {
+  SANDBOX_LINQ_API_KEY?: string;
+  SANDBOX_LINQ_WEBHOOK_SECRET?: string;
+};
+
+export default {
+  async fetch(request: Request, env: EventEnv) {
+    const url = new URL(request.url);
+    if (url.origin !== eventOrigin) return redirect.fetch(request);
+    const apple = applePage(request);
+    if (apple) return apple;
+    if (
+      [
+        "/sandbox.js",
+        "/checklist.js",
+        "/manifest.webmanifest",
+        "/icon192.png",
+        "/icon512.png",
+      ].includes(url.pathname) &&
+      ["GET", "HEAD"].includes(request.method)
+    )
+      return env.ASSETS.fetch(request);
+    if (url.pathname === "/webhook") return gone();
+    if (url.pathname === "/linq/event/webhook" && request.method === "POST") {
+      url.pathname = "/webhook";
+      request = new Request(url, request);
+    } else if (
+      ![
+        "/",
+        "/api/health",
+        "/api/turns",
+        "/api/brain",
+        "/checklist",
+        contactPath,
+      ].includes(url.pathname) &&
+      !shortcutPath.test(url.pathname)
+    ) {
+      return redirect.fetch(request);
+    }
+    // Only the event's provider credentials may enter this code path. A
+    // retained old secret cannot activate messaging or verify signatures.
+    return sandbox.fetch(request, {
+      ASSETS: env.ASSETS,
+      SANDBOX_ENABLED: env.SANDBOX_ENABLED,
+      SANDBOX_LINE: env.SANDBOX_LINE,
+      SANDBOX_MEMBER_KEY: env.SANDBOX_MEMBER_KEY,
+      LINQ_API_KEY: env.SANDBOX_LINQ_API_KEY,
+      LINQ_WEBHOOK_SECRET: env.SANDBOX_LINQ_WEBHOOK_SECRET,
+      HYPERDRIVE: env.HYPERDRIVE,
+      MS_INGEST_KEY: env.MS_INGEST_KEY,
+    });
+  },
+} satisfies ExportedHandler<EventEnv>;

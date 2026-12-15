@@ -1,0 +1,1010 @@
+{
+  "names": {
+    "milk": {
+      "es": "leche",
+      "ja": "牛乳",
+      "ko": "우유",
+      "ar": "حليب",
+      "fr": "lait",
+      "de": "Milch"
+    },
+    "egg": {
+      "es": "huevos",
+      "ja": "卵",
+      "ko": "달걀",
+      "ar": "بيض",
+      "fr": "œufs",
+      "de": "Eier"
+    },
+    "bread": {
+      "es": "pan",
+      "ja": "パン",
+      "ko": "빵",
+      "ar": "خبز",
+      "fr": "pain",
+      "de": "Brot"
+    },
+    "rice": {
+      "es": "arroz",
+      "ja": "米",
+      "ko": "쌀",
+      "ar": "أرز",
+      "fr": "riz",
+      "de": "Reis"
+    },
+    "noodles": {
+      "es": "fideos",
+      "ja": "麺",
+      "ko": "국수",
+      "ar": "نودلز",
+      "fr": "nouilles",
+      "de": "Nudeln"
+    },
+    "pasta": {
+      "es": "pasta",
+      "ja": "パスタ",
+      "ko": "파스타",
+      "ar": "معكرونة",
+      "fr": "pâtes",
+      "de": "Pasta"
+    },
+    "flour": {
+      "es": "harina",
+      "ja": "小麦粉",
+      "ko": "밀가루",
+      "ar": "دقيق",
+      "fr": "farine",
+      "de": "Mehl"
+    },
+    "tomato": {
+      "es": "tomates",
+      "ja": "トマト",
+      "ko": "토마토",
+      "ar": "طماطم",
+      "fr": "tomates",
+      "de": "Tomaten"
+    },
+    "potato": {
+      "es": "patatas",
+      "ja": "じゃがいも",
+      "ko": "감자",
+      "ar": "بطاطس",
+      "fr": "pommes de terre",
+      "de": "Kartoffeln"
+    },
+    "onion": {
+      "es": "cebollas",
+      "ja": "玉ねぎ",
+      "ko": "양파",
+      "ar": "بصل",
+      "fr": "oignons",
+      "de": "Zwiebeln"
+    },
+    "garlic": {
+      "es": "ajo",
+      "ja": "にんにく",
+      "ko": "마늘",
+      "ar": "ثوم",
+      "fr": "ail",
+      "de": "Knoblauch"
+    },
+    "scallion": {
+      "es": "cebolletas",
+      "ja": "ねぎ",
+      "ko": "대파",
+      "ar": "بصل أخضر",
+      "fr": "oignons verts",
+      "de": "Frühlingszwiebeln"
+    },
+    "carrot": {
+      "es": "zanahorias",
+      "ja": "にんじん",
+      "ko": "당근",
+      "ar": "جزر",
+      "fr": "carottes",
+      "de": "Karotten"
+    },
+    "greens": {
+      "es": "verduras",
+      "ja": "青菜",
+      "ko": "채소",
+      "ar": "خضار ورقية",
+      "fr": "légumes verts",
+      "de": "Blattgemüse"
+    },
+    "cabbage": {
+      "es": "col",
+      "ja": "キャベツ",
+      "ko": "양배추",
+      "ar": "ملفوف",
+      "fr": "chou",
+      "de": "Kohl"
+    },
+    "cucumber": {
+      "es": "pepinos",
+      "ja": "きゅうり",
+      "ko": "오이",
+      "ar": "خيار",
+      "fr": "concombres",
+      "de": "Gurken"
+    },
+    "pepper": {
+      "es": "pimientos",
+      "ja": "ピーマン",
+      "ko": "피망",
+      "ar": "فلفل",
+      "fr": "poivrons",
+      "de": "Paprika"
+    },
+    "mushroom": {
+      "es": "champiñones",
+      "ja": "きのこ",
+      "ko": "버섯",
+      "ar": "فطر",
+      "fr": "champignons",
+      "de": "Pilze"
+    },
+    "lettuce": {
+      "es": "lechuga",
+      "ja": "レタス",
+      "ko": "상추",
+      "ar": "خس",
+      "fr": "laitue",
+      "de": "Salat"
+    },
+    "corn": {
+      "es": "maíz",
+      "ja": "とうもろこし",
+      "ko": "옥수수",
+      "ar": "ذرة",
+      "fr": "maïs",
+      "de": "Mais"
+    },
+    "tofu": {
+      "es": "tofu",
+      "ja": "豆腐",
+      "ko": "두부",
+      "ar": "توفو",
+      "fr": "tofu",
+      "de": "Tofu"
+    },
+    "beef": {
+      "es": "carne de res",
+      "ja": "牛肉",
+      "ko": "소고기",
+      "ar": "لحم بقري",
+      "fr": "bœuf",
+      "de": "Rindfleisch"
+    },
+    "pork": {
+      "es": "cerdo",
+      "ja": "豚肉",
+      "ko": "돼지고기",
+      "ar": "لحم خنزير",
+      "fr": "porc",
+      "de": "Schweinefleisch"
+    },
+    "chicken": {
+      "es": "pollo",
+      "ja": "鶏肉",
+      "ko": "닭고기",
+      "ar": "دجاج",
+      "fr": "poulet",
+      "de": "Hähnchen"
+    },
+    "bacon": {
+      "es": "tocino",
+      "ja": "ベーコン",
+      "ko": "베이컨",
+      "ar": "لحم مقدد",
+      "fr": "lard",
+      "de": "Speck"
+    },
+    "sausage": {
+      "es": "salchichas",
+      "ja": "ソーセージ",
+      "ko": "소시지",
+      "ar": "نقانق",
+      "fr": "saucisses",
+      "de": "Würstchen"
+    },
+    "ham": {
+      "es": "jamón",
+      "ja": "ハム",
+      "ko": "햄",
+      "ar": "لحم فخذ",
+      "fr": "jambon",
+      "de": "Schinken"
+    },
+    "salmon": {
+      "es": "salmón",
+      "ja": "鮭",
+      "ko": "연어",
+      "ar": "سلمون",
+      "fr": "saumon",
+      "de": "Lachs"
+    },
+    "fish": {
+      "es": "pescado",
+      "ja": "魚",
+      "ko": "생선",
+      "ar": "سمك",
+      "fr": "poisson",
+      "de": "Fisch"
+    },
+    "shrimp": {
+      "es": "camarones",
+      "ja": "えび",
+      "ko": "새우",
+      "ar": "روبيان",
+      "fr": "crevettes",
+      "de": "Garnelen"
+    },
+    "cheese": {
+      "es": "queso",
+      "ja": "チーズ",
+      "ko": "치즈",
+      "ar": "جبن",
+      "fr": "fromage",
+      "de": "Käse"
+    },
+    "butter": {
+      "es": "mantequilla",
+      "ja": "バター",
+      "ko": "버터",
+      "ar": "زبدة",
+      "fr": "beurre",
+      "de": "Butter"
+    },
+    "yogurt": {
+      "es": "yogur",
+      "ja": "ヨーグルト",
+      "ko": "요거트",
+      "ar": "زبادي",
+      "fr": "yaourt",
+      "de": "Joghurt"
+    },
+    "banana": {
+      "es": "plátanos",
+      "ja": "バナナ",
+      "ko": "바나나",
+      "ar": "موز",
+      "fr": "bananes",
+      "de": "Bananen"
+    },
+    "apple": {
+      "es": "manzanas",
+      "ja": "りんご",
+      "ko": "사과",
+      "ar": "تفاح",
+      "fr": "pommes",
+      "de": "Äpfel"
+    },
+    "orange": {
+      "es": "naranjas",
+      "ja": "オレンジ",
+      "ko": "오렌지",
+      "ar": "برتقال",
+      "fr": "oranges",
+      "de": "Orangen"
+    },
+    "lemon": {
+      "es": "limones",
+      "ja": "レモン",
+      "ko": "레몬",
+      "ar": "ليمون",
+      "fr": "citrons",
+      "de": "Zitronen"
+    },
+    "avocado": {
+      "es": "aguacates",
+      "ja": "アボカド",
+      "ko": "아보카도",
+      "ar": "أفوكادو",
+      "fr": "avocats",
+      "de": "Avocados"
+    },
+    "cereal": {
+      "es": "cereales",
+      "ja": "シリアル",
+      "ko": "시리얼",
+      "ar": "حبوب الإفطار",
+      "fr": "céréales",
+      "de": "Müsli"
+    },
+    "coffee": {
+      "es": "café",
+      "ja": "コーヒー",
+      "ko": "커피",
+      "ar": "قهوة",
+      "fr": "café",
+      "de": "Kaffee"
+    },
+    "tea": {
+      "es": "té",
+      "ja": "お茶",
+      "ko": "차",
+      "ar": "شاي",
+      "fr": "thé",
+      "de": "Tee"
+    },
+    "juice": {
+      "es": "zumo",
+      "ja": "ジュース",
+      "ko": "주스",
+      "ar": "عصير",
+      "fr": "jus",
+      "de": "Saft"
+    },
+    "water": {
+      "es": "agua",
+      "ja": "水",
+      "ko": "물",
+      "ar": "ماء",
+      "fr": "eau",
+      "de": "Wasser"
+    },
+    "beer": {
+      "es": "cerveza",
+      "ja": "ビール",
+      "ko": "맥주",
+      "ar": "بيرة",
+      "fr": "bière",
+      "de": "Bier"
+    },
+    "sugar": {
+      "es": "azúcar",
+      "ja": "砂糖",
+      "ko": "설탕",
+      "ar": "سكر",
+      "fr": "sucre",
+      "de": "Zucker"
+    },
+    "salt": {
+      "es": "sal",
+      "ja": "塩",
+      "ko": "소금",
+      "ar": "ملح",
+      "fr": "sel",
+      "de": "Salz"
+    },
+    "oil": {
+      "es": "aceite",
+      "ja": "油",
+      "ko": "기름",
+      "ar": "زيت",
+      "fr": "huile",
+      "de": "Öl"
+    },
+    "soy_sauce": {
+      "es": "salsa de soja",
+      "ja": "醤油",
+      "ko": "간장",
+      "ar": "صلصة الصويا",
+      "fr": "sauce soja",
+      "de": "Sojasoße"
+    },
+    "vinegar": {
+      "es": "vinagre",
+      "ja": "酢",
+      "ko": "식초",
+      "ar": "خل",
+      "fr": "vinaigre",
+      "de": "Essig"
+    },
+    "toilet_paper": {
+      "es": "papel higiénico",
+      "ja": "トイレットペーパー",
+      "ko": "화장지",
+      "ar": "ورق حمام",
+      "fr": "papier toilette",
+      "de": "Toilettenpapier"
+    },
+    "tissues": {
+      "es": "pañuelos",
+      "ja": "ティッシュ",
+      "ko": "휴지",
+      "ar": "مناديل",
+      "fr": "mouchoirs",
+      "de": "Taschentücher"
+    },
+    "paper_towels": {
+      "es": "papel de cocina",
+      "ja": "キッチンペーパー",
+      "ko": "키친타월",
+      "ar": "مناشف ورقية",
+      "fr": "essuie-tout",
+      "de": "Küchenpapier"
+    },
+    "detergent": {
+      "es": "detergente",
+      "ja": "洗剤",
+      "ko": "세제",
+      "ar": "منظف",
+      "fr": "lessive",
+      "de": "Waschmittel"
+    },
+    "dish_soap": {
+      "es": "lavavajillas",
+      "ja": "食器用洗剤",
+      "ko": "주방세제",
+      "ar": "سائل الجلي",
+      "fr": "liquide vaisselle",
+      "de": "Spülmittel"
+    },
+    "shampoo": {
+      "es": "champú",
+      "ja": "シャンプー",
+      "ko": "샴푸",
+      "ar": "شامبو",
+      "fr": "shampoing",
+      "de": "Shampoo"
+    },
+    "toothpaste": {
+      "es": "pasta de dientes",
+      "ja": "歯磨き粉",
+      "ko": "치약",
+      "ar": "معجون أسنان",
+      "fr": "dentifrice",
+      "de": "Zahnpasta"
+    },
+    "trash_bags": {
+      "es": "bolsas de basura",
+      "ja": "ゴミ袋",
+      "ko": "쓰레기봉투",
+      "ar": "أكياس القمامة",
+      "fr": "sacs poubelle",
+      "de": "Müllbeutel"
+    },
+    "hand_soap": {
+      "es": "jabón de manos",
+      "ja": "ハンドソープ",
+      "ko": "손 세정제",
+      "ar": "صابون اليدين",
+      "fr": "savon pour les mains",
+      "de": "Handseife"
+    }
+  },
+  "recipes": {
+    "tomato_egg": {
+      "es": "huevos con tomate",
+      "ja": "トマトと卵の炒め物",
+      "ko": "토마토 달걀볶음",
+      "ar": "بيض بالطماطم",
+      "fr": "œufs sautés aux tomates",
+      "de": "Eier mit Tomaten"
+    },
+    "egg_fried_rice": {
+      "es": "arroz frito con huevo",
+      "ja": "卵チャーハン",
+      "ko": "달걀볶음밥",
+      "ar": "أرز مقلي بالبيض",
+      "fr": "riz sauté aux œufs",
+      "de": "Eierbratreis"
+    },
+    "tomato_egg_noodles": {
+      "es": "fideos con tomate y huevo",
+      "ja": "トマトと卵の麺",
+      "ko": "토마토 달걀국수",
+      "ar": "نودلز بالبيض والطماطم",
+      "fr": "nouilles aux tomates et aux œufs",
+      "de": "Nudeln mit Ei und Tomate"
+    },
+    "beef_potato_stew": {
+      "es": "estofado de res con patatas",
+      "ja": "牛肉とじゃがいもの煮込み",
+      "ko": "소고기 감자조림",
+      "ar": "يخنة اللحم بالبطاطس",
+      "fr": "bœuf mijoté aux pommes de terre",
+      "de": "Rindereintopf mit Kartoffeln"
+    },
+    "beef_onion": {
+      "es": "res con cebolla",
+      "ja": "牛肉と玉ねぎ炒め",
+      "ko": "소고기 양파볶음",
+      "ar": "لحم بالبصل",
+      "fr": "bœuf aux oignons",
+      "de": "Rindfleisch mit Zwiebeln"
+    },
+    "pepper_pork": {
+      "es": "cerdo con pimientos",
+      "ja": "豚肉とピーマン炒め",
+      "ko": "돼지고기 피망볶음",
+      "ar": "لحم خنزير بالفلفل",
+      "fr": "porc aux poivrons",
+      "de": "Schweinefleisch mit Paprika"
+    },
+    "mushroom_pork": {
+      "es": "cerdo con champiñones",
+      "ja": "豚肉ときのこ炒め",
+      "ko": "돼지고기 버섯볶음",
+      "ar": "لحم خنزير بالفطر",
+      "fr": "porc aux champignons",
+      "de": "Schweinefleisch mit Pilzen"
+    },
+    "mapo_tofu": {
+      "es": "tofu mapo",
+      "ja": "麻婆豆腐",
+      "ko": "마파두부",
+      "ar": "توفو مابو",
+      "fr": "tofu mapo",
+      "de": "Mapo-Tofu"
+    },
+    "chicken_cucumber": {
+      "es": "pollo con pepino",
+      "ja": "鶏肉ときゅうりの和え物",
+      "ko": "닭고기 오이무침",
+      "ar": "دجاج بالخيار",
+      "fr": "poulet au concombre",
+      "de": "Hähnchen mit Gurke"
+    },
+    "chicken_fried_rice": {
+      "es": "arroz frito con pollo",
+      "ja": "チキンチャーハン",
+      "ko": "닭고기 볶음밥",
+      "ar": "أرز مقلي بالدجاج",
+      "fr": "riz sauté au poulet",
+      "de": "Bratreis mit Hähnchen"
+    },
+    "garlic_greens": {
+      "es": "verduras al ajo",
+      "ja": "青菜のにんにく炒め",
+      "ko": "마늘 채소볶음",
+      "ar": "خضار بالثوم",
+      "fr": "légumes à l’ail",
+      "de": "Gemüse mit Knoblauch"
+    },
+    "shredded_potato": {
+      "es": "patatas en juliana",
+      "ja": "じゃがいもの千切り炒め",
+      "ko": "감자채볶음",
+      "ar": "شرائح بطاطس مقلية",
+      "fr": "pommes de terre en julienne",
+      "de": "Gebratene Kartoffelstreifen"
+    },
+    "fried_noodles": {
+      "es": "fideos salteados",
+      "ja": "焼きそば",
+      "ko": "볶음국수",
+      "ar": "نودلز مقلية",
+      "fr": "nouilles sautées",
+      "de": "Bratnudeln"
+    },
+    "french_toast": {
+      "es": "tostadas francesas",
+      "ja": "フレンチトースト",
+      "ko": "프렌치토스트",
+      "ar": "خبز محمص بالبيض",
+      "fr": "pain perdu",
+      "de": "Arme Ritter"
+    },
+    "pancakes": {
+      "es": "tortitas",
+      "ja": "パンケーキ",
+      "ko": "팬케이크",
+      "ar": "فطائر",
+      "fr": "crêpes épaisses",
+      "de": "Pfannkuchen"
+    },
+    "grilled_cheese": {
+      "es": "sándwich de queso",
+      "ja": "チーズトースト",
+      "ko": "치즈 토스트",
+      "ar": "شطيرة جبن مشوية",
+      "fr": "croque au fromage",
+      "de": "Käsetoast"
+    },
+    "tomato_pasta": {
+      "es": "pasta con tomate",
+      "ja": "トマトパスタ",
+      "ko": "토마토 파스타",
+      "ar": "معكرونة بالطماطم",
+      "fr": "pâtes à la tomate",
+      "de": "Pasta mit Tomaten"
+    },
+    "veggie_soup": {
+      "es": "sopa de verduras",
+      "ja": "野菜スープ",
+      "ko": "채소 수프",
+      "ar": "حساء الخضار",
+      "fr": "soupe de légumes",
+      "de": "Gemüsesuppe"
+    },
+    "salmon_rice": {
+      "es": "arroz con salmón",
+      "ja": "鮭ご飯",
+      "ko": "연어덮밥",
+      "ar": "أرز بالسلمون",
+      "fr": "riz au saumon",
+      "de": "Lachs mit Reis"
+    },
+    "bacon_eggs": {
+      "es": "huevos con tocino",
+      "ja": "ベーコンエッグ",
+      "ko": "베이컨 달걀구이",
+      "ar": "بيض باللحم المقدد",
+      "fr": "œufs au lard",
+      "de": "Eier mit Speck"
+    },
+    "banana_smoothie": {
+      "es": "batido de plátano",
+      "ja": "バナナスムージー",
+      "ko": "바나나 스무디",
+      "ar": "عصير الموز",
+      "fr": "smoothie à la banane",
+      "de": "Bananenshake"
+    },
+    "cabbage_tofu_soup": {
+      "es": "sopa de col y tofu",
+      "ja": "キャベツと豆腐のスープ",
+      "ko": "양배추 두부국",
+      "ar": "حساء الملفوف والتوفو",
+      "fr": "soupe au chou et au tofu",
+      "de": "Kohlsuppe mit Tofu"
+    },
+    "shrimp_eggs": {
+      "es": "huevos con camarones",
+      "ja": "えびと卵の炒め物",
+      "ko": "새우 달걀볶음",
+      "ar": "بيض بالروبيان",
+      "fr": "œufs aux crevettes",
+      "de": "Eier mit Garnelen"
+    },
+    "steamed_fish": {
+      "es": "pescado al vapor",
+      "ja": "蒸し魚",
+      "ko": "생선찜",
+      "ar": "سمك على البخار",
+      "fr": "poisson vapeur",
+      "de": "Gedämpfter Fisch"
+    },
+    "chicken_mushroom": {
+      "es": "pollo con champiñones",
+      "ja": "鶏肉ときのこ炒め",
+      "ko": "닭고기 버섯볶음",
+      "ar": "دجاج بالفطر",
+      "fr": "poulet aux champignons",
+      "de": "Hähnchen mit Pilzen"
+    },
+    "garlic_shrimp_pasta": {
+      "es": "pasta con camarones al ajo",
+      "ja": "えびのガーリックパスタ",
+      "ko": "마늘 새우 파스타",
+      "ar": "معكرونة بالثوم والروبيان",
+      "fr": "pâtes aux crevettes et à l’ail",
+      "de": "Knoblauchpasta mit Garnelen"
+    },
+    "cabbage_stir_fry": {
+      "es": "col salteada",
+      "ja": "キャベツ炒め",
+      "ko": "양배추볶음",
+      "ar": "ملفوف مقلي",
+      "fr": "chou sauté",
+      "de": "Gebratener Kohl"
+    },
+    "corn_soup": {
+      "es": "sopa de maíz",
+      "ja": "コーンスープ",
+      "ko": "옥수수 수프",
+      "ar": "حساء الذرة",
+      "fr": "soupe de maïs",
+      "de": "Maissuppe"
+    },
+    "carrot_egg": {
+      "es": "huevos con zanahoria",
+      "ja": "にんじんと卵炒め",
+      "ko": "당근 달걀볶음",
+      "ar": "بيض بالجزر",
+      "fr": "œufs aux carottes",
+      "de": "Eier mit Karotten"
+    },
+    "yogurt_bowl": {
+      "es": "tazón de yogur",
+      "ja": "ヨーグルトボウル",
+      "ko": "요거트 볼",
+      "ar": "طبق زبادي",
+      "fr": "bol de yaourt",
+      "de": "Joghurtschale"
+    },
+    "sausage_rice": {
+      "es": "arroz con salchichas",
+      "ja": "ソーセージご飯",
+      "ko": "소시지 볶음밥",
+      "ar": "أرز بالنقانق",
+      "fr": "riz aux saucisses",
+      "de": "Reis mit Würstchen"
+    },
+    "fried_eggs": {
+      "es": "huevos fritos",
+      "ja": "目玉焼き",
+      "ko": "달걀프라이",
+      "ar": "بيض مقلي",
+      "fr": "œufs au plat",
+      "de": "Spiegeleier"
+    }
+  },
+  "units": {
+    "box": {
+      "es": "caja",
+      "ja": "箱",
+      "ko": "상자",
+      "ar": "علبة",
+      "fr": "boîte",
+      "de": "Packung"
+    },
+    "bottle": {
+      "es": "botella",
+      "ja": "本",
+      "ko": "병",
+      "ar": "زجاجة",
+      "fr": "bouteille",
+      "de": "Flasche"
+    },
+    "bag": {
+      "es": "bolsa",
+      "ja": "袋",
+      "ko": "봉지",
+      "ar": "كيس",
+      "fr": "sac",
+      "de": "Beutel"
+    },
+    "pack": {
+      "es": "paquete",
+      "ja": "袋",
+      "ko": "팩",
+      "ar": "عبوة",
+      "fr": "paquet",
+      "de": "Packung"
+    },
+    "can": {
+      "es": "lata",
+      "ja": "缶",
+      "ko": "캔",
+      "ar": "علبة",
+      "fr": "boîte",
+      "de": "Dose"
+    },
+    "tub": {
+      "es": "envase",
+      "ja": "容器",
+      "ko": "통",
+      "ar": "وعاء",
+      "fr": "pot",
+      "de": "Becher"
+    },
+    "case": {
+      "es": "caja",
+      "ja": "箱",
+      "ko": "상자",
+      "ar": "صندوق",
+      "fr": "caisse",
+      "de": "Kiste"
+    },
+    "roll": {
+      "es": "rollo",
+      "ja": "巻",
+      "ko": "롤",
+      "ar": "لفة",
+      "fr": "rouleau",
+      "de": "Rolle"
+    },
+    "bunch": {
+      "es": "manojo",
+      "ja": "束",
+      "ko": "단",
+      "ar": "حزمة",
+      "fr": "botte",
+      "de": "Bund"
+    },
+    "tray": {
+      "es": "bandeja",
+      "ja": "パック",
+      "ko": "판",
+      "ar": "صينية",
+      "fr": "barquette",
+      "de": "Schale"
+    },
+    "loaf": {
+      "es": "barra",
+      "ja": "斤",
+      "ko": "덩이",
+      "ar": "رغيف",
+      "fr": "miche",
+      "de": "Laib"
+    },
+    "head": {
+      "es": "pieza",
+      "ja": "玉",
+      "ko": "통",
+      "ar": "رأس",
+      "fr": "pièce",
+      "de": "Kopf"
+    },
+    "stick": {
+      "es": "barra",
+      "ja": "本",
+      "ko": "개",
+      "ar": "إصبع",
+      "fr": "bâton",
+      "de": "Stück"
+    },
+    "jin": {
+      "es": "× 500 g",
+      "ja": "× 500グラム",
+      "ko": "× 500그램",
+      "ar": "× 500 غرام",
+      "fr": "× 500 g",
+      "de": "× 500 g"
+    },
+    "kg": {
+      "es": "kg",
+      "ja": "キロ",
+      "ko": "킬로",
+      "ar": "كغ",
+      "fr": "kg",
+      "de": "kg"
+    },
+    "g": {
+      "es": "g",
+      "ja": "グラム",
+      "ko": "그램",
+      "ar": "غ",
+      "fr": "g",
+      "de": "g"
+    },
+    "L": {
+      "es": "l",
+      "ja": "リットル",
+      "ko": "리터",
+      "ar": "لتر",
+      "fr": "l",
+      "de": "l"
+    },
+    "lb": {
+      "es": "lb",
+      "ja": "ポンド",
+      "ko": "파운드",
+      "ar": "رطل",
+      "fr": "lb",
+      "de": "Pfund"
+    },
+    "gallon": {
+      "es": "galón",
+      "ja": "ガロン",
+      "ko": "갤런",
+      "ar": "غالون",
+      "fr": "gallon",
+      "de": "Gallone"
+    }
+  },
+  "dishes": {
+    "malatang": {
+      "es": "malatang",
+      "ja": "麻辣湯",
+      "ko": "마라탕",
+      "ar": "مالاتانغ",
+      "fr": "malatang",
+      "de": "Malatang"
+    },
+    "sichuan": {
+      "es": "cocina de Sichuan",
+      "ja": "四川料理",
+      "ko": "쓰촨 요리",
+      "ar": "مأكولات سيتشوان",
+      "fr": "cuisine du Sichuan",
+      "de": "Sichuan-Küche"
+    },
+    "hot pot": {
+      "es": "olla caliente",
+      "ja": "火鍋",
+      "ko": "훠궈",
+      "ar": "القدر الساخن",
+      "fr": "fondue chinoise",
+      "de": "Feuertopf"
+    },
+    "cantonese bbq": {
+      "es": "asado cantonés",
+      "ja": "広東風ロースト",
+      "ko": "광둥식 바비큐",
+      "ar": "شواء كانتوني",
+      "fr": "grillades cantonaises",
+      "de": "Kantonesischer Braten"
+    },
+    "dumplings": {
+      "es": "empanadillas chinas",
+      "ja": "餃子",
+      "ko": "만두",
+      "ar": "زلابية صينية",
+      "fr": "raviolis chinois",
+      "de": "Teigtaschen"
+    },
+    "hand pulled noodles": {
+      "es": "fideos artesanales",
+      "ja": "手延べ麺",
+      "ko": "수타면",
+      "ar": "نودلز يدوية",
+      "fr": "nouilles à la main",
+      "de": "Handgezogene Nudeln"
+    },
+    "pho": {
+      "es": "sopa pho",
+      "ja": "フォー",
+      "ko": "쌀국수",
+      "ar": "حساء فو",
+      "fr": "soupe phở",
+      "de": "Pho-Suppe"
+    },
+    "sushi": {
+      "es": "sushi",
+      "ja": "寿司",
+      "ko": "초밥",
+      "ar": "سوشي",
+      "fr": "sushis",
+      "de": "Sushi"
+    },
+    "pizza": {
+      "es": "pizza",
+      "ja": "ピザ",
+      "ko": "피자",
+      "ar": "بيتزا",
+      "fr": "pizza",
+      "de": "Pizza"
+    },
+    "burrito": {
+      "es": "burritos",
+      "ja": "ブリトー",
+      "ko": "부리토",
+      "ar": "بوريتو",
+      "fr": "burritos",
+      "de": "Burritos"
+    },
+    "thai": {
+      "es": "comida tailandesa",
+      "ja": "タイ料理",
+      "ko": "태국 음식",
+      "ar": "طعام تايلاندي",
+      "fr": "cuisine thaïe",
+      "de": "Thailändische Küche"
+    },
+    "korean fried chicken": {
+      "es": "pollo frito coreano",
+      "ja": "韓国チキン",
+      "ko": "치킨",
+      "ar": "دجاج كوري مقلي",
+      "fr": "poulet frit coréen",
+      "de": "Koreanisches Brathähnchen"
+    },
+    "ramen": {
+      "es": "ramen",
+      "ja": "ラーメン",
+      "ko": "라멘",
+      "ar": "رامن",
+      "fr": "ramen",
+      "de": "Ramen"
+    },
+    "indian": {
+      "es": "curry indio",
+      "ja": "インドカレー",
+      "ko": "인도 카레",
+      "ar": "كاري هندي",
+      "fr": "curry indien",
+      "de": "Indisches Curry"
+    },
+    "salad": {
+      "es": "ensalada",
+      "ja": "サラダ",
+      "ko": "샐러드",
+      "ar": "سلطة",
+      "fr": "salade",
+      "de": "Salat"
+    },
+    "burgers": {
+      "es": "hamburguesas",
+      "ja": "ハンバーガー",
+      "ko": "햄버거",
+      "ar": "برغر",
+      "fr": "hamburgers",
+      "de": "Burger"
+    }
+  }
+}
