@@ -309,18 +309,18 @@ function arriveGuide(locale: Lang, line?: string) {
   const zh = locale === "zh";
   const steps = zh
     ? [
-        "给 Butler 发「到店设置」（想让家人看到称呼就发「到店设置 妈妈」）。Butler 直接在短信里回一个快捷指令，点一下安装。",
-        "「快捷指令」→「自动化」→「到达」，选你常去的店，选「立即运行」，运行「Butler 到店通知」。",
-        "到店时它从你的手机给 Butler 发「📍 到店了」（想写店名可改成「📍 到 Costco 了」）。Butler 通知家里其他人；30 分钟内他们回复的东西会加进清单，并把标明谁加的最新清单发给你。",
+        "用 iPhone 的 iMessage 给 Butler 发「到店设置」，或一句话「到店设置 V Costco 94043」。Butler 问清称呼、店和邮编，列出最近三家让你选（地址来自 OpenStreetMap）。",
+        "几分钟内收到你的专属快捷指令，点一下安装；再在「快捷指令 → 自动化 → 到达」填店的地址，选「立即运行」（iOS 17 及以上）。",
+        "到店 500 米内，快捷指令从你的手机发「📍 V 到 Costco 了」。Butler 通知家里其他人；30 分钟内他们回复的东西会加进清单，并把标明谁加的最新清单发给你。",
       ]
     : [
-        "Text Butler \u201carrival setup\u201d (or \u201carrive key Mom\u201d to show your name). Butler replies with a Shortcut right in the chat; tap it to add it.",
-        "In Shortcuts \u2192 Automation \u2192 Arrive, pick your usual store, choose Run Immediately and run \u201cButler Arrival\u201d.",
-        "On arrival it texts Butler \u201c\ud83d\udccd Arrived\u201d from your phone (or \u201c\ud83d\udccd Arrived at Costco\u201d). Butler tells the rest of the family; for 30 minutes anything they reply goes on the list and you get the update showing who added what.",
+        "Over iMessage on iPhone, text Butler \u201carrival setup\u201d, or all at once: \u201carrival setup V Costco 94043\u201d. Butler asks for your name, store and zip code and lists the three nearest stores (addresses from OpenStreetMap).",
+        "Within a few minutes you get your own Shortcut; tap to add it, then in Shortcuts \u2192 Automation \u2192 Arrive set the store's address and choose Run Immediately (iOS 17 or later).",
+        "Within 500 m of the store it texts \u201c\ud83d\udccd V arrived at Costco\u201d from your phone. Butler tells the rest of the family; for 30 minutes anything they reply goes on the list and you get the update showing who added what.",
       ];
   const note = zh
-    ? "Linq 试用号码只能给先发过消息的号码发短信：家人要先给 Butler 发一次 START（或任意一条消息）才能收到广播。只收店名，不收定位。快捷指令一周最多自动发一次，要重发回「重发快捷指令」。回 STOP 不再接收。"
-    : "The Linq trial number can only text people who have messaged it first: each family member must text Butler START (or anything) once to get broadcasts. Only the store name is sent, never your location. Butler sends the Shortcut at most once a week; text \u201cresend shortcut\u201d to get it again. Reply STOP to stop receiving.";
+    ? "定位只在你的手机上用。专属快捷指令里有你的称呼和店名，会经 Apple 签名服务校验。用普通短信的家人不会收到快捷指令，可以手动发「📍 到 Costco 了」，也都能收到广播。Linq 沙盒号只能给发过消息的人发短信；回 STOP 不再接收。"
+    : "Your location stays on your phone. The personal Shortcut holds your name and store, and Apple's signing service checks it. Family on plain SMS get no Shortcut; they can text \u201c\ud83d\udccd Arrived at Costco\u201d by hand, and everyone receives broadcasts. The Linq sandbox number only texts people who have texted it; reply STOP to stop.";
   return `<section id="arrive"><h2>${zh ? "到店广播" : "Arrival broadcast"}</h2><ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol><small>${note}</small>${line ? "" : `<small>${zh ? "短信暂未接通，可先用上面的「模拟到店」。" : "Texting isn't connected yet; try Simulate arriving above."}</small>`}</section>`;
 }
 

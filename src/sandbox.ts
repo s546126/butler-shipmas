@@ -22,6 +22,7 @@ import { directQuery } from "./understand";
 import { issueToken, usableSecret } from "./preview-token";
 import { durableGuard, type GuardClient, type Person } from "./preview-guard";
 import {
+  issueArriveToken,
   arriveCommand,
   cleanStore,
   copy as arriveCopy,
@@ -37,6 +38,9 @@ import {
 import type { Lang } from "./locale";
 import { eventOrigin } from "./event-redirect";
 import { arrivalPage, pageLang, privateHeaders } from "./arrive-page";
+import { continueSetup, setupCopy, startSetup, type SetupDeps } from "./arrive-setup";
+import { BRANDS } from "./store-lookup";
+import type { Place, SignJob } from "./preview-guard";
 
 export type Settings = Pick<
   Env,
@@ -55,6 +59,9 @@ export type Settings = Pick<
   PREVIEW_TOKEN_KEY?: string;
   PREVIEW_GUARD?: DurableObjectNamespace;
   PREVIEW_LLM_DAILY?: string;
+  // Shared with the Mac that signs personal arrival Shortcuts.
+  SIGNER_KEY?: string;
+  ARRIVE_DAILY?: string;
 };
 
 const guardOf = (env: Settings) =>
@@ -188,11 +195,29 @@ export async function pseudonym(secret: string, sender: string) {
   return "shipmas:" + btoa(String.fromCharCode(...new Uint8Array(bytes)));
 }
 
-function intro(zh: boolean) {
-  return zh
+function intro(zh: boolean, imessage = false) {
+  const base = zh
     ? "家庭采购试玩。试发「鸡蛋没了」，再发「导出采购清单」逐项勾选。回「邀请码」邀请家人，回 STOP 停止。"
     : "Try “Out of eggs”, then “Export shopping list” to check off items. Text INVITE to share with family. STOP to opt out.";
+  // Shortcuts are an iPhone feature, offered only over iMessage.
+  const apple = zh
+    ? "用 iPhone？回「到店设置」，到店时自动告诉家人。"
+    : " On iPhone? Text “arrival setup” to tell your family when you reach the store.";
+  return imessage ? base + apple : base;
 }
+
+// Linq marks each inbound message with the transport it came over:
+// data.service (also on sender_handle) is "iMessage", "RCS" or "SMS".
+// Only a message known to be iMessage gets Shortcut files and set-up
+// prompts; SMS, RCS or a missing field get plain text.
+export function viaIMessage(event: { data?: { service?: unknown; sender_handle?: { service?: unknown } } }) {
+  return (event?.data?.service ?? event?.data?.sender_handle?.service) === "iMessage";
+}
+
+const basicArrival = (zh: boolean) =>
+  zh
+    ? "到店通知要用 iPhone 的 iMessage 设置快捷指令，你这边现在是普通短信，所以先不发文件。清单照常可用；家人到店时你也会收到通知，回复想买的东西就会加进清单。"
+    : "Arrival alerts are set up with an iPhone Shortcut over iMessage, and this chat is plain SMS, so no file is sent. The list works as usual, and when family reach a store you'll still get their text; reply with anything to add.";
 
 function checklistLink(text: string) {
   return text.replace(
@@ -204,9 +229,10 @@ function checklistLink(text: string) {
 async function prepareReply(
   db: TrialStore,
   env: Settings,
-  info: NonNullable<ReturnType<typeof inbound>>,
+  info: NonNullable<ReturnType<typeof inbound>> & { imessage?: boolean },
 ) {
   const { text, chat, handle, suppress } = info;
+  const imessage = info.imessage === true;
   const id = await pseudonym(env.SANDBOX_MEMBER_KEY!, handle);
   const thread = await pseudonym(env.SANDBOX_MEMBER_KEY!, "chat:" + chat);
   const stop = suppress || optOut(text.toUpperCase()) || optOut(text);
@@ -219,6 +245,31 @@ async function prepareReply(
       .first<number>("opted_out"))
   )
     return;
+  // Keep this member's Linq chat, sealed, so family arrivals can reach them.
+  // Linq only needs them to have texted first; any text counts, STOP aside.
+  if (!stop && guardOf(env)) await rememberChat(guardOf(env)!, env, id, chat);
+  // A setup conversation in progress takes the next texts, numbers too.
+  const setupGuard = !stop && !start ? guardOf(env) : undefined;
+  let setupLeft = false;
+  if (setupGuard && env.SANDBOX_MEMBER_KEY) {
+    const found = await setupGuard.call({ op: "person", handles: [id] }).catch(() => undefined);
+    const me = found?.ok ? found.people?.[id] : undefined;
+    const rules0 = parse(text);
+    const brand = BRANDS.some((b) => b.toLowerCase() === text.trim().toLowerCase());
+    // A normal grocery text ("out of eggs") ends an unfinished setup.
+    if (me?.setup && rules0.intent !== "unknown" && !brand && !arriveCommand(text)) {
+      await setupGuard.call({ op: "person-set", handle: id, setup: null });
+      setupLeft = true;
+    }
+    else if (me?.setup && !arriveCommand(text) && !imessage) {
+      await setupGuard.call({ op: "person-set", handle: id, setup: null });
+    } else if (me?.setup && !arriveCommand(text)) {
+      const { m } = await db.member(id, thread, rules0.lang, false);
+      const l: "zh" | "en" = /\p{Script=Han}/u.test(text) || m.lang === "zh" ? "zh" : "en";
+      const r = await continueSetup(setupDeps(env, setupGuard, id, me, l, chat), text);
+      if (r) return setupReply(m, chat, l, r);
+    }
+  }
   if (!stop && /^\d+$/.test(text)) {
     const pick = await chooseShoppingOption(db, id, thread, {
       number: Number(text),
@@ -235,24 +286,25 @@ async function prepareReply(
   const rules = parse(text);
   const { m } = await db.member(id, thread, rules.lang, stop);
   if (stop) {
+    await guardOf(env)?.call({ op: "person-set", handle: id, started: false, bump: true });
     await db.run("DELETE FROM shopping_choices WHERE handle=?", id);
     await db.run("DELETE FROM shopping_exports WHERE handle=?", id);
     return;
   }
   const guard = guardOf(env);
-  // Keep this member's Linq chat, sealed, so a family arrival can reach them.
-  if (guard) await rememberChat(guard, env, id, chat);
   const lang: Lang = /\p{Script=Han}/u.test(text) ? "zh" : m.lang ?? rules.lang;
   // While someone is at the store, a family member's reply is a request:
   // a bare "milk" or "面包和鸡蛋" goes on the list.
-  const arrival =
+  const shoppers =
     guard && !start && !command
       ? await guard
           .call({ op: "arrival", household: String(m.household_id), now: Date.now() })
-          .then((r) => (r.ok ? r.arrival : undefined))
-          .catch(() => undefined)
-      : undefined;
-  const collecting = arrival && arrival.by !== id ? arrival : undefined;
+          .then((r) => (r.ok ? (r.arrivals ?? []).filter((a) => a.by !== id) : []))
+          .catch(() => [])
+      : [];
+  // "好的", "thanks" or "👍" in reply to a broadcast is not a request.
+  const smallTalk = /^(?:好的?|好滴|好嘞|嗯+|哦+|谢谢|多谢|收到|知道了|不用了?|不需要|没有了?|没事|ok(?:ay)?|k|thanks?|thank you|thx|ty|no(?:pe)?|nothing|got it|cool|sure|👍|🙏|❤️|👌|😊)[\s!！.。~～]*$/iu.test(text.trim());
+  const collecting = smallTalk ? undefined : shoppers.at(-1);
   const asked =
     collecting && !/\b(?:bought|got|have|had|used|ate|out of|finished)\b|买了|用了|吃了|没了|用完|还有|家里/i.test(text)
       ? parse((/\p{Script=Han}/u.test(text) ? "要买" : "need ") + text)
@@ -279,11 +331,21 @@ async function prepareReply(
     const now = Date.now();
     const found = await guard.call({ op: "person", handles: [id] });
     const me = found.ok ? found.people?.[id] : undefined;
+    // Shortcut set-up is iPhone-only; SMS and RCS chats get plain text.
+    if ((command.kind === "api" || command.kind === "setup") && !imessage) return reply(basicArrival(lang === "zh"));
+    if (command.kind === "api") {
+      if (!me?.started) return reply(lang === "zh" ? "请先发 START。" : "Text START first.");
+      const rotated = await guard.call({ op: "person-set", handle: id, retire: true, name: command.name });
+      const ver = rotated.ok && rotated.people?.[id]?.ver;
+      if (!ver) return;
+      return reply(await issueArriveToken(env.SANDBOX_MEMBER_KEY!, id, ver));
+    }
     if (command.kind === "arrived") {
       // The Shortcut reports from the member's own phone, so the sender is
       // the shopper; no link or key is needed.
       await guard.call({ op: "person-set", handle: id, installed: now });
-      const r = await broadcastArrival(db, env, guard, id, me, command.store ?? arriveCopy.defaultStore(lang), false);
+      const who = me?.name ? me : { ...me, name: command.name };
+      const r = await broadcastArrival(db, env, guard, id, who, command.store ?? arriveCopy.defaultStore(lang), false);
       return reply(
         "status" in r
           ? arriveCopy.arriveFailed(lang, (r.body as { error?: string }).error)
@@ -292,16 +354,8 @@ async function prepareReply(
         "arrive",
       );
     }
-    if (command.name) await guard.call({ op: "person-set", handle: id, name: command.name });
-    if (me?.installed && !command.force) return reply(arriveCopy.installed(lang));
-    if (!command.force && me?.cardAt && now - me.cardAt < CARD_EVERY_MS) return reply(arriveCopy.cardRecent(lang));
-    // Send the Shortcut file, at most once a week unless asked again. Any
-    // older signed key stops working once the member moves to the Shortcut.
-    await guard.call({ op: "person-set", handle: id, cardAt: now, retire: true });
-    return reply(
-      arriveCopy.card(lang, !!(command.name || me?.name)),
-      eventOrigin + "/Butler-Notify-" + (lang === "zh" ? "zh" : "en") + ".shortcut",
-    );
+    const l: "zh" | "en" = lang === "zh" ? "zh" : "en";
+    return setupReply(m, chat, l, await startSetup(setupDeps(env, guard, id, me, l, chat), command.name, command.force));
   }
   // A model reading that names items but no list action is a request too.
   if (
@@ -313,7 +367,7 @@ async function prepareReply(
   let after: (() => Promise<void>) | undefined;
   let menu: Menu | undefined;
   let action: Action = "help";
-  let answer = intro(p.lang === "zh");
+  let answer = intro(p.lang === "zh", imessage);
   if (start) action = "start";
   else if (p.intent === "export") {
     const zh = p.lang === "zh";
@@ -383,8 +437,11 @@ async function prepareReply(
     action = p.intent as Action;
     answer = (await pantry(db, m, p)).split(tr(p.lang, "list_tail"))[0].trim();
     if (collecting && guard && (action === "need" || action === "out"))
-      after = () => pushUpdate(db, env, guard, m.household_id, collecting);
+      after = async () => {
+        for (const shopper of shoppers) await pushUpdate(db, env, guard, m.household_id, shopper);
+      };
   }
+  if (setupLeft) answer = (p.lang === "zh" ? "（已退出到店设置）\n" : "(Arrival setup stopped.)\n") + answer;
   return { member: { ...m, chat_id: chat }, answer, action, menu, after };
 }
 
@@ -429,6 +486,12 @@ async function withTrial(
   }
 }
 
+// Arrival broadcasts and shopper updates have their own daily cap.
+const arriveCap = (env: Settings) => {
+  const cap = Number(env.ARRIVE_DAILY ?? "200");
+  return Number.isFinite(cap) && cap >= 0 ? cap : 200;
+};
+
 const dailyCap = (env: Settings) => {
   const cap = Number(env.PREVIEW_LLM_DAILY ?? "300");
   return Number.isFinite(cap) && cap >= 0 ? cap : 300;
@@ -437,11 +500,130 @@ const dailyCap = (env: Settings) => {
 async function rememberChat(guard: GuardClient, env: Settings, handle: string, chat: string) {
   if (!env.SANDBOX_MEMBER_KEY) return;
   await guard
-    .call({ op: "person-set", handle, chat: await sealChat(env.SANDBOX_MEMBER_KEY, chat) })
+    .call({ op: "person-set", handle, started: true, chat: await sealChat(env.SANDBOX_MEMBER_KEY, chat) })
     .catch(() => {});
 }
 
-const CARD_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
+const genericCard = (l: "zh" | "en") => eventOrigin + "/Butler-Notify-" + l + ".shortcut";
+
+function setupReply(m: Parameters<typeof deliver>[1], chat: string, l: "zh" | "en", r: { answer: string; generic?: boolean }) {
+  return {
+    member: { ...m, chat_id: chat },
+    action: "arrive_key" as Action,
+    answer: r.answer,
+    media: r.generic ? genericCard(l) : undefined,
+    menu: undefined,
+  };
+}
+
+const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const randomId = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => B62[b % 62]).join("");
+
+function setupDeps(env: Settings, guard: GuardClient, handle: string, me: Person | undefined, lang: "zh" | "en", chat: string): SetupDeps {
+  return {
+    guard,
+    lang,
+    handle,
+    me,
+    now: Date.now(),
+    // Queue a personal Shortcut for the Mac signer. The Linq chat is sealed
+    // in the job so the signed file can be sent back to this conversation.
+    queue: async (place: Place, name: string, jobLang: "zh" | "en") => {
+      if (!usableSecret(env.SIGNER_KEY)) return false;
+      const job: SignJob = {
+        id: randomId(16),
+        handle,
+        lang: jobLang,
+        name,
+        place,
+        chat: await sealChat(env.SANDBOX_MEMBER_KEY!, chat, "butler-sign-job-v1"),
+        at: Date.now(),
+        tries: 0,
+      };
+      const r = await guard.call({ op: "job-add", job, now: Date.now() });
+      return !!(r.ok && r.online);
+    },
+  };
+}
+
+// The Mac signer: GET /signer/jobs takes work; POST /signer/jobs/<id> with
+// the signed file delivers it; POST /signer/jobs/<id>/fail reports a failure.
+async function signer(req: Request, env: Settings, line: string | undefined) {
+  const guard = guardOf(env);
+  const key = env.SIGNER_KEY;
+  if (!guard || !line || !usableSecret(key) || !env.SANDBOX_MEMBER_KEY) return fail(503);
+  const auth = /^Bearer (\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? "";
+  const enc = new TextEncoder();
+  const a = enc.encode(auth), b = enc.encode(key!);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
+  if (diff) return fail(401);
+  const { pathname } = new URL(req.url);
+  const now = Date.now();
+  if (pathname === "/signer/jobs" && req.method === "GET") {
+    const r = await guard.call({ op: "jobs-take", now });
+    return json({
+      line,
+      jobs: (r.ok ? r.jobs ?? [] : []).map((j) => ({ id: j.id, lang: j.lang, name: j.name, place: j.place })),
+    });
+  }
+  const m = pathname.match(/^\/signer\/jobs\/([0-9A-Za-z]{16})(\/fail)?$/);
+  if (!m || req.method !== "POST") return fail(404);
+  if (m[2]) {
+    const r = await guard.call({ op: "job-fail", id: m[1], now });
+    if (r.ok && r.job) await sendSigned(env, r.job, undefined);
+    return json({ ok: r.ok });
+  }
+  const bytes = await limitedBody(req, 256 * 1024);
+  if (!bytes || bytes.byteLength < 100) return fail(400);
+  const data = new Uint8Array(bytes);
+  if (String.fromCharCode(...data.subarray(0, 4)) !== "AEA1") return fail(400);
+  const file = randomId(24);
+  let bin = "";
+  for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode(...data.subarray(i, i + 0x8000));
+  await guard.call({ op: "file-put", file, data: btoa(bin), now });
+  const r = await guard.call({ op: "job-done", id: m[1], file, now });
+  if (!r.ok || !r.job) return fail(404);
+  await sendSigned(env, r.job, eventOrigin + "/s/" + file + ".shortcut");
+  return json({ ok: true });
+}
+
+// Text the member their signed Shortcut, or the general one if signing failed.
+export async function sendSigned(env: Settings, job: SignJob, url: string | undefined) {
+  if (env.SANDBOX_ENABLED !== "true" || !env.LINQ_API_KEY || !env.HYPERDRIVE) return;
+  const chat = await openChat(env.SANDBOX_MEMBER_KEY!, job.chat, "butler-sign-job-v1");
+  if (!chat) return;
+  await withTrial(env, async (db) => {
+    const m = await db
+      .stmt("SELECT handle,household_id,lang,opted_out FROM members WHERE handle=?", job.handle)
+      .first<{ handle: string; household_id: number; lang: Lang; opted_out: number }>();
+    if (!m || m.opted_out) return json({ ok: true });
+    await deliver(
+      db,
+      { ...m, chat_id: chat, code: "" },
+      url ? setupCopy.personal(job.lang, job.place) : setupCopy.offline(job.lang, job.place),
+      "arrive_key",
+      url ?? genericCard(job.lang),
+    );
+    return json({ ok: true });
+  });
+}
+
+async function signedFile(req: Request, env: Settings) {
+  const guard = guardOf(env);
+  const file = new URL(req.url).pathname.match(/^\/s\/([0-9A-Za-z]{24})\.shortcut$/)?.[1];
+  if (!guard || !file) return new Response(null, { status: 404, headers: privateHeaders });
+  const r = await guard.call({ op: "file-get", file, now: Date.now() });
+  if (!r.ok || !r.data) return new Response(null, { status: 404, headers: privateHeaders });
+  const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+  return new Response(req.method === "HEAD" ? null : bytes, {
+    headers: {
+      ...privateHeaders,
+      "content-type": "application/octet-stream",
+      "content-disposition": 'attachment; filename="Butler Arrival.shortcut"',
+    },
+  });
+}
 
 const listRows = (db: TrialStore, household: number) =>
   db.rows<ListRow>(
@@ -464,12 +646,12 @@ async function pushUpdate(
   const rows = await listRows(db, household);
   const adders = [...new Set(rows.filter((r) => r.added_by && r.added_by !== arrival.by && r.added_at >= arrival.at / 1000).map((r) => r.added_by!))];
   const people = await guard.call({ op: "person", handles: [arrival.by, ...adders] });
-  if (!people.ok) return;
+  if (!people.ok || !people.people?.[arrival.by]?.started) return;
   const chat = await openChat(env.SANDBOX_MEMBER_KEY!, people.people?.[arrival.by]?.chat);
   if (!chat) return;
   const l = shopper.lang ?? "en";
   const names = Object.fromEntries(adders.map((h) => [h, displayName(people.people?.[h], l)]));
-  const spend = await guard.call({ op: "spend", n: 1, now: Date.now(), cap: dailyCap(env) });
+  const spend = await guard.call({ op: "spend", n: 1, now: Date.now(), cap: arriveCap(env), pool: "arrive" });
   if (!spend.ok) return;
   await deliver(
     db,
@@ -493,10 +675,15 @@ async function arrive(req: Request, env: Settings, line: string | undefined) {
   } catch {
     return fail(400);
   }
-  const claims = await readArriveToken(env.SANDBOX_MEMBER_KEY, body?.token);
+  const auth = req.headers.get("authorization");
+  // Keep old Shortcuts using a body token, but never accept location fields.
+  if (new URL(req.url).search || !body || typeof body !== "object" ||
+      Object.keys(body).some(k => k !== "store" && (k !== "token" || auth !== null))) return fail(400);
+  const token = auth === null ? body.token : /^Bearer (\S+)$/i.exec(auth)?.[1];
+  const claims = await readArriveToken(env.SANDBOX_MEMBER_KEY, token);
   if (!claims) return fail(401);
   const store = cleanStore(body.store);
-  if (!store) return json({ ok: false, error: "store" }, 400);
+  if (!store || !/\p{L}/u.test(store) || /\d+\.\d+/.test(store)) return json({ ok: false, error: "store" }, 400);
   const me = await guard.call({ op: "person", handles: [claims.h] });
   if (!me.ok || (me.people?.[claims.h]?.ver ?? 0) !== claims.v) return fail(401);
   return withTrial(env, async (db) => {
@@ -526,6 +713,7 @@ async function household(db: TrialStore, env: Settings, guard: GuardClient, hand
   const people = (found.ok && found.people) || {};
   const reachable: Household["reachable"] = [];
   for (const o of others) {
+    if (!people[o.handle]?.started) continue;
     const chat = await openChat(env.SANDBOX_MEMBER_KEY!, people[o.handle]?.chat);
     if (chat) reachable.push({ ...o, chat });
   }
@@ -560,7 +748,7 @@ async function broadcastArrival(
     store,
     now,
     cost: reachable.length,
-    cap: dailyCap(env),
+    cap: arriveCap(env),
   });
   if (!booked.ok)
     return { status: booked.reason === "recent" ? 429 : 503, body: { ok: false, error: booked.reason } };
@@ -681,6 +869,8 @@ export default {
       return withTrial(env, (db) => checklistData(db, body));
     }
     if (pathname.startsWith("/a/")) return arrivalRoute(req, env, line);
+    if (pathname.startsWith("/signer/")) return signer(req, env, line);
+    if (pathname.startsWith("/s/") && ["GET", "HEAD"].includes(req.method)) return signedFile(req, env);
     if (req.method === "GET" || req.method === "HEAD") {
       if (pathname === "/")
         return sandboxPage(
@@ -777,7 +967,7 @@ export default {
       return json({ ok: true });
     return withTrial(env, async (db) => {
       const reply = await db.once(event.event_id, async () => {
-        if (!vote) return prepareReply(db, env, info);
+        if (!vote) return prepareReply(db, env, { ...info, imessage: viaIMessage(event) });
         const pick = await chooseShoppingOption(
           db,
           await pseudonym(env.SANDBOX_MEMBER_KEY!, info.handle),

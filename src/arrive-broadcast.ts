@@ -138,20 +138,6 @@ export const copy = {
   list: (l: string, items: string) =>
     items ? (zh(l) ? "🛒 要买：" + items : "🛒 To buy: " + items) : zh(l) ? "🛒 清单是空的。" : "🛒 The list is empty.",
   by: (l: string, item: string, who: string) => (zh(l) ? `${item}（${who}加的）` : `${item} (from ${who})`),
-  card: (l: string, named: boolean) =>
-    zh(l)
-      ? "点下面的快捷指令安装「Butler 到店通知」，再打开 快捷指令→自动化→到达，选常去的店、选「立即运行」、运行它。到店时它会给我发「📍 到店了」，我来通知家人。" +
-        (named ? "" : "想让家人看到称呼，发「到店设置 妈妈」。")
-      : "Tap the Shortcut below to add \"Butler Arrival\", then in Shortcuts → Automation → Arrive pick your usual store, choose Run Immediately and run it. On arrival it texts me \"📍 Arrived\" and I tell your family." +
-        (named ? "" : " To show your name, text \"arrive key Mom\"."),
-  cardRecent: (l: string) =>
-    zh(l)
-      ? "快捷指令刚发过，往上翻点一下就能安装。要重新发，回「重发快捷指令」。"
-      : "I sent the Shortcut recently; scroll up and tap it to add it. Text \"resend shortcut\" to get it again.",
-  installed: (l: string) =>
-    zh(l)
-      ? "到店通知已经装好了，到店时会自动告诉家人。换了手机就回「重发快捷指令」。"
-      : "Arrival alerts are set up; your family hears when you reach the store. New phone? Text \"resend shortcut\".",
   defaultStore: (l: string) => (zh(l) ? "超市" : "the store"),
   postOnly: (l: string) =>
     zh(l) ? "快捷指令里把「获取 URL 内容」的方法改成 POST。" : "Set the method of Get Contents of URL to POST.",
@@ -161,9 +147,9 @@ export const copy = {
       : "This arrival link is invalid or revoked. Text Butler \"arrival setup\" to set up again.",
   arriveFailed: (l: string, reason?: string) =>
     reason === "recent"
-      ? zh(l) ? "15 分钟内已经通知过家人了。" : "The family was told in the last 15 minutes."
+      ? zh(l) ? "你 15 分钟内在这家店已经通知过家人了。" : "You told the family about this store in the last 15 minutes."
       : reason === "stopped"
-        ? zh(l) ? "你已退订（STOP）。给 Butler 发任意消息即可恢复。" : "You opted out with STOP. Text Butler anything to resume."
+        ? zh(l) ? "你已退订（STOP）。给 Butler 发 START 即可恢复。" : "You opted out with STOP. Text Butler START to resume."
         : zh(l) ? "现在发不出去，请稍后再试。" : "Couldn't send right now. Try again later.",
   arriveResult: (l: string, r: { notified: number; waiting: number; names: string[]; test?: true }) => {
     const who = r.names.join(zh(l) ? "、" : ", ");
@@ -191,24 +177,31 @@ export const copy = {
 // reporting an arrival from the member's own phone.
 export type ArriveCommand =
   | { kind: "setup"; name?: string; force?: boolean }
+  | { kind: "api"; name?: string }
   | { kind: "revoke" }
-  | { kind: "arrived"; store?: string };
+  | { kind: "arrived"; store?: string; name?: string };
 
 export function arriveCommand(text: string): ArriveCommand | undefined {
   const s = text.trim();
   if (/^(?:撤销到店口令|revoke arrive key)$/i.test(s)) return { kind: "revoke" };
   if (/^(?:重发快捷指令|resend shortcut)$/i.test(s)) return { kind: "setup", force: true };
+  const api = s.match(/^(?:到店令牌|arrival token)(?: +([\p{L}\p{N} _-]{1,20}))?$/iu);
+  if (api) return { kind: "api", name: api[1] };
   const pin = s.match(/^📍\s*(.*)$/su);
   if (pin) {
     const rest = pin[1].trim();
-    const named =
-      rest.match(/^到\s*(.+?)\s*(?:了|啦)?[。.!！]?$/u)?.[1] ??
-      rest.match(/^arrived\s+at\s+(.+?)[.!]?$/i)?.[1];
-    const plain = /^(?:到店了|到了|arrived[.!]?)?$/i.test(rest);
-    const store = plain ? undefined : cleanStore(named ?? rest);
-    return { kind: "arrived", store: store && !/^店$/.test(store) ? store : undefined };
+    // A personal Shortcut sends "📍 V 到 Costco（Mountain View店）了" or
+    // "📍 V arrived at Costco (Mountain View)"; the general one "📍 到店了".
+    const zhNamed = rest.match(/^(?:(.{1,20}?)\s+)?到\s*(.+?)\s*(?:了|啦)?[。.!！]?$/u);
+    const enNamed = rest.match(/^(?:(.{1,20}?)\s+)?arrived(?:\s+at\s+(.+?))?[.!]?$/i);
+    const hit = zhNamed ?? enNamed;
+    const name = hit?.[1]?.replace(/[\u0000-\u001f<>]/g, "").trim() || undefined;
+    const raw = hit ? hit[2] : rest;
+    const store = raw && !/^(?:店|店了|了)$/.test(raw.trim()) ? cleanStore(raw) : undefined;
+    return { kind: "arrived", store, name };
   }
-  const m = s.match(/^(?:到店口令|到店设置|arrive key|arrival setup)(?:\s+(.{1,20}))?$/i);
+  // The rest may hold a name, a store and a zip code, e.g. "到店设置 V Costco 94043".
+  const m = s.match(/^(?:到店口令|到店设置|arrive key|arrival setup)(?:[\s,，:：]+(.{1,80}))?$/isu);
   if (!m) return;
   const name = m[1]?.replace(/[\u0000-\u001f<>]/g, "").trim();
   return { kind: "setup", name: name || undefined };

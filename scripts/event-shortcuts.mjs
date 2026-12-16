@@ -123,9 +123,10 @@ export function notifyShortcut(lang, line) {
             ? "到店时给 Butler 发「📍 到店了」，Butler 会通知家人。想写店名就改成「📍 到 Costco 了」。"
             : "Texts Butler \"📍 Arrived\" so it tells your family. To name the store, change it to \"📍 Arrived at Costco\".",
       }),
-      action("phonenumber", {
+      // A Text action: iOS left a Phone Number action's value empty on import.
+      action("gettext", {
         UUID: phone,
-        WFPhoneNumber: { Value: { string: line, attachmentsByRange: {} }, WFSerializationType: "WFTextTokenString" },
+        WFTextActionText: { Value: { string: line, attachmentsByRange: {} }, WFSerializationType: "WFTextTokenString" },
       }),
       action("sendmessage", {
         IntentAppDefinition: {
@@ -136,7 +137,7 @@ export function notifyShortcut(lang, line) {
         },
         ShowWhenRun: false,
         WFSendMessageActionRecipients: {
-          Value: { Type: "ActionOutput", OutputUUID: phone, OutputName: "Phone Number" },
+          Value: { Type: "ActionOutput", OutputUUID: phone, OutputName: "Text" },
           WFSerializationType: "WFTextTokenAttachment",
         },
         WFSendMessageContent: {

@@ -28,7 +28,7 @@ a trial line or a trial database.
 
 ## Arrival broadcast
 
-Texting `arrival setup` sends the member a signed Shortcut; on arrival it texts Butler `📍 Arrived` and Butler texts the rest of the household; replies within 30 minutes go on the list and the shopper gets the update. See the [arrival broadcast section](README.md#arrival-broadcast--到店广播) of the README for the Shortcut setup in English and Chinese.
+Over iMessage, texting `arrival setup` (or `到店设置`) walks through name, store and zip code, then sends the member a Shortcut signed for them on the Mac signer. On arrival it texts Butler `📍 …` and Butler texts the rest of the household; replies within 30 minutes go on the list and the shopper gets the update. SMS and RCS chats get plain text only. See the [arrival broadcast section](README.md#arrival-broadcast--到店广播) of the README.
 
 ## What to try
 

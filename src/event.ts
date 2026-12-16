@@ -1,14 +1,10 @@
 import { applePage } from "./apple-page";
 import { contactPath, shortcutPath } from "./event-files";
 import redirect, { eventOrigin, gone } from "./event-redirect";
-import sandbox, { type Settings } from "./sandbox";
+import sandbox from "./sandbox";
+import { eventSettings, type EventEnv } from "./event-settings";
 
-export { PreviewGuard } from "./preview-guard";
-
-type EventEnv = Omit<Settings, "LINQ_API_KEY" | "LINQ_WEBHOOK_SECRET"> & {
-  SANDBOX_LINQ_API_KEY?: string;
-  SANDBOX_LINQ_WEBHOOK_SECRET?: string;
-};
+export { EventGuard as PreviewGuard } from "./event-guard";
 
 export default {
   async fetch(request: Request, env: EventEnv) {
@@ -42,28 +38,14 @@ export default {
         contactPath,
       ].includes(url.pathname) &&
       !shortcutPath.test(url.pathname) &&
-      !/^\/a\/[0-9A-Za-z]{10,16}(?:\/(?:arrive|test))?\/?$/.test(url.pathname)
+      !/^\/a\/[0-9A-Za-z]{10,16}(?:\/(?:arrive|test))?\/?$/.test(url.pathname) &&
+      !/^\/signer\/jobs(?:\/[0-9A-Za-z]{16}(?:\/fail)?)?$/.test(url.pathname) &&
+      !/^\/s\/[0-9A-Za-z]{24}\.shortcut$/.test(url.pathname)
     ) {
       return redirect.fetch(request);
     }
     // Only the event's provider credentials may enter this code path. A
     // retained old secret cannot activate messaging or verify signatures.
-    return sandbox.fetch(request, {
-      ASSETS: env.ASSETS,
-      SANDBOX_ENABLED: env.SANDBOX_ENABLED,
-      SANDBOX_LINE: env.SANDBOX_LINE,
-      SANDBOX_MEMBER_KEY: env.SANDBOX_MEMBER_KEY,
-      LINQ_API_KEY: env.SANDBOX_LINQ_API_KEY,
-      LINQ_WEBHOOK_SECRET: env.SANDBOX_LINQ_WEBHOOK_SECRET,
-      HYPERDRIVE: env.HYPERDRIVE,
-      MS_INGEST_KEY: env.MS_INGEST_KEY,
-      AI: env.AI,
-      AG_API_KEY: env.AG_API_KEY,
-      AG_BASE_URL: env.AG_BASE_URL,
-      NEBIUS_API_KEY: env.NEBIUS_API_KEY,
-      PREVIEW_TOKEN_KEY: env.PREVIEW_TOKEN_KEY,
-      PREVIEW_GUARD: env.PREVIEW_GUARD,
-      PREVIEW_LLM_DAILY: env.PREVIEW_LLM_DAILY,
-    });
+    return sandbox.fetch(request, eventSettings(env));
   },
 } satisfies ExportedHandler<EventEnv>;

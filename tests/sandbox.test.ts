@@ -12,10 +12,12 @@ import worker from "../src/event";
 import { pseudonym } from "../src/sandbox";
 import { arriveCommand, issueArriveToken, linkHash, newLinkCode, sealLink } from "../src/arrive-broadcast";
 import { durableGuard } from "../src/preview-guard";
+import { EventGuard } from "../src/event-guard";
 import { eventOrigin } from "../src/event-redirect";
 import { Postgres } from "../src/postgres";
 
 let linqRefusesMedia = false;
+const osmCalls: string[] = [];
 const line = "+12025550100",
   sender = "+12025550101",
   guest = "+12025550102";
@@ -56,6 +58,16 @@ function setup(pg = "") {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
+      if (url.startsWith("https://nominatim.openstreetmap.org/search?")) {
+        osmCalls.push(url);
+        if (new URL(url).searchParams.get("postalcode") === "00000") return Response.json([]);
+        if (new URL(url).searchParams.has("postalcode")) return Response.json([{ lat: "37.4067", lon: "-122.0872" }]);
+        return Response.json([
+          { category: "amenity", lat: "37.40", lon: "-122.09", address: { road: "Fuel Way", city: "Mountain View" } },
+          { category: "shop", lat: "37.3700", lon: "-122.0300", address: { house_number: "150", road: "Lawrence Station Road", city: "Sunnyvale", state: "California", postcode: "94086" } },
+          { category: "shop", lat: "37.4214", lon: "-122.0960", address: { house_number: "1000", road: "North Rengstorff Avenue", city: "Mountain View", state: "California", postcode: "94043" } },
+        ]);
+      }
       if (url.endsWith("/capability/check_imessage"))
         return Response.json({ address: sender, available: true });
       if (url.endsWith("/polls")) {
@@ -98,6 +110,11 @@ function setup(pg = "") {
       }),
       env,
     );
+  // Linq marks the transport; tests default to iMessage.
+  let service: string | undefined = "iMessage";
+  const setService = (v: string | undefined) => {
+    service = v;
+  };
   function event(value: string, from = sender) {
     return {
       event_id: crypto.randomUUID(),
@@ -112,6 +129,7 @@ function setup(pg = "") {
         direction: "inbound",
         sender_handle: { handle: from, is_me: false },
         parts: [{ type: "text", value }],
+        ...(service === undefined ? {} : { service }),
       },
     };
   }
@@ -134,7 +152,7 @@ function setup(pg = "") {
     expect((await post(event(text, who))).status).toBe(200);
     return messages[n];
   };
-  return { ...f, env, request, post, event, say, messages, counts, outbox };
+  return { ...f, env, request, post, event, say, messages, counts, outbox, setService };
 }
 
 it("before activation there is no fabricated traffic and no live or mock SMS path", async () => {
@@ -562,62 +580,137 @@ async function legacyLink(env: any, who: string, name?: string) {
   return code;
 }
 
-it("sends the arrival Shortcut by text only when asked, at most weekly, never once installed", async () => {
-  const { say, outbox } = setup();
+const SIGNER = "signer-key-".padEnd(48, "x");
+const signerCall = (env: any, path: string, method = "GET", body?: BodyInit) =>
+  worker.fetch(new Request(eventOrigin + path, { method, body, headers: { authorization: "Bearer " + SIGNER } }), env);
+
+it("sets up a personal arrival Shortcut by text and delivers the Mac-signed file", async () => {
+  const { say, outbox, env } = setup();
+  env.SIGNER_KEY = SIGNER;
   await say("START");
-  const card = outbox.length;
-  const first = await say("到店设置 妈妈");
-  expect(first).toMatch(/^点下面的快捷指令安装「Butler 到店通知」/);
-  expect(first).not.toMatch(/想让家人看到称呼/);
-  expect(first).not.toMatch(/https:\/\/|a1\./);
-  expect(outbox[card].media).toBe("https://butler.vvtao.app/Butler-Notify-zh.shortcut");
-  // Asking again within a week gets a short text, no file.
-  const again = outbox.length;
-  expect(await say("到店口令")).toMatch(/^快捷指令刚发过/);
-  expect(outbox[again].media).toBeUndefined();
-  // Unless the member asks for it again explicitly.
-  const resend = outbox.length;
-  await say("resend shortcut");
-  expect(outbox[resend].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
-  // A week later it is sent again; English without a name suggests one.
-  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-22T12:00:01Z"));
-  const week = outbox.length;
-  await say("arrival setup", guest);
-  expect(outbox[week].text).toMatch(/To show your name, text "arrive key Mom"/);
-  expect(outbox[week].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
-  const later = outbox.length;
-  await say("arrival setup");
-  expect(outbox[later].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
-  // After the first arrival from the Shortcut, it is never sent unasked.
-  await say("📍 到店了");
-  const done = outbox.length;
-  expect(await say("到店设置")).toMatch(/^到店通知已经装好了/);
-  expect(outbox[done].media).toBeUndefined();
+  // The signer has not checked in yet: the answer is refused without a key.
+  expect((await worker.fetch(new Request(eventOrigin + "/signer/jobs"), env)).status).toBe(401);
+  expect((await signerCall(env, "/signer/jobs")).status).toBe(200);
+  // Name, brand, zip, store.
+  expect(await say("到店设置")).toMatch(/^到店通知设置.*怎么称呼你/);
+  expect(await say("我是 V")).toMatch(/^V，你常去哪家超市？回编号：1 Costco/);
+  expect(await say("1")).toMatch(/^Costco 那家店附近的邮编/);
+  expect(await say("9404")).toMatch(/5 位数字/);
+  osmCalls.length = 0;
+  const options = await say("94043");
+  expect(osmCalls).toHaveLength(2);
+  expect(osmCalls.every((u) => !u.includes("V") || !/name|handle|phone/i.test(u))).toBe(true);
+  expect(options).toMatch(/^回编号确认是哪一家：\n1\) Costco · 1000 North Rengstorff Avenue, Mountain View, California 94043（约 1\.\d km）\n2\) Costco · 150 Lawrence/);
+  expect(options).not.toMatch(/Fuel/);
+  expect(await say("1")).toMatch(/^好的：Costco · 1000 North Rengstorff Avenue.*正在生成你的专属快捷指令/);
+  // The Mac takes the job: name, store and coordinates, no phone or chat.
+  const taken = await (await signerCall(env, "/signer/jobs")).json();
+  expect(taken.line).toBe("+12025550100");
+  expect(taken.jobs).toHaveLength(1);
+  const job = taken.jobs[0];
+  expect(job).toMatchObject({ lang: "zh", name: "V", place: { brand: "Costco", area: "Mountain View", lat: 37.4214, lon: -122.096 } });
+  expect(JSON.stringify(taken)).not.toMatch(/trialchat|\+12025550101|shipmas:/);
+  // A taken job is not handed out again right away.
+  expect((await (await signerCall(env, "/signer/jobs")).json()).jobs).toHaveLength(0);
+  // Upload the signed file: the member gets it in the chat.
+  expect((await signerCall(env, "/signer/jobs/" + job.id, "POST", "not a shortcut".repeat(10))).status).toBe(400);
+  const signed = new Uint8Array(300);
+  signed.set([65, 69, 65, 49]);
+  const n = outbox.length;
+  expect((await signerCall(env, "/signer/jobs/" + job.id, "POST", signed)).status).toBe(200);
+  const sent = outbox.slice(n);
+  expect(sent).toHaveLength(1);
+  expect(sent[0].chat).toBe("trialchat-" + sender);
+  expect(sent[0].text).toMatch(/^这是你的专属「Butler 到店通知」.*位置填「1000 North Rengstorff Avenue/);
+  const file = sent[0].media!;
+  expect(file).toMatch(/^https:\/\/butler\.vvtao\.app\/s\/[0-9A-Za-z]{24}\.shortcut$/);
+  const got = await worker.fetch(new Request(file), env);
+  expect(got.status).toBe(200);
+  expect(got.headers.get("x-robots-tag")).toMatch(/noindex/);
+  expect(new Uint8Array(await got.arrayBuffer())).toEqual(signed);
+  // The job is done; the file link expires after a day.
+  expect((await signerCall(env, "/signer/jobs/" + job.id, "POST", signed)).status).toBe(404);
+  vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-16T12:00:01Z"));
+  expect((await worker.fetch(new Request(file), env)).status).toBe(404);
+  // "resend shortcut" signs again for the saved store without asking.
+  await signerCall(env, "/signer/jobs");
+  expect(await say("重发快捷指令")).toMatch(/^好的：Costco · 1000 North Rengstorff Avenue/);
+  expect((await (await signerCall(env, "/signer/jobs")).json()).jobs).toHaveLength(1);
 });
 
-it("falls back to a download link when Linq refuses the file", async () => {
-  const { say, outbox } = setup();
+it("lets a member cancel or leave the setup, and retries a failed signing once more before the general Shortcut", async () => {
+  const { say, outbox, env } = setup();
+  env.SIGNER_KEY = SIGNER;
+  // Map lookups share one slot per second; move the clock past it.
+  let clock = Date.parse("2026-12-15T12:00:00Z");
+  const tick = () => vi.mocked(Date.now).mockReturnValue((clock += 5000));
   await say("START");
+  await signerCall(env, "/signer/jobs");
+  expect(await say("到店设置 V")).toMatch(/^V，你常去哪家超市/);
+  expect(await say("取消")).toBe("已退出到店设置。");
+  expect((await say("1")) ?? "").not.toMatch(/邮编/);
+  // A normal grocery text ends an unfinished setup and is handled as usual.
+  await say("arrival setup V");
+  expect(await say("out of eggs")).toMatch(/eggs/i);
+  expect((await say("2")) ?? "").not.toMatch(/zip code/);
+  // No store near the zip: back to choosing the store.
+  await say("arrival setup V");
+  await say("Whole Foods");
+  tick();
+  expect(await say("00000")).toMatch(/^I couldn't find a Whole Foods near 00000/);
+  await say("99 Ranch");
+  tick();
+  await say("94043");
+  expect(await say("0")).toMatch(/which store/);
+  await say("Costco");
+  tick();
+  await say("94043");
+  await say("2");
+  // Signing fails three times: the general Shortcut goes out instead.
+  for (let i = 0; i < 3; i++) {
+    if (i) vi.mocked(Date.now).mockReturnValue((clock += 2.1 * 60 * 1000));
+    const { jobs } = await (await signerCall(env, "/signer/jobs")).json();
+    expect(jobs).toHaveLength(1);
+    const n = outbox.length;
+    expect((await signerCall(env, "/signer/jobs/" + jobs[0].id + "/fail", "POST")).status).toBe(200);
+    if (i < 2) expect(outbox.length).toBe(n);
+    else expect(outbox.slice(n)[0]).toMatchObject({ media: "https://butler.vvtao.app/Butler-Notify-en.shortcut" });
+  }
+});
+
+it("sends the general Shortcut when the signer is offline, with a link if Linq refuses the file", async () => {
+  const { say, outbox, env } = setup();
+  await say("START");
+  await say("arrival setup V");
+  await say("1");
+  await say("94043");
   linqRefusesMedia = true;
   try {
-    await say("arrival setup");
+    await say("1");
   } finally {
     linqRefusesMedia = false;
   }
   const last = outbox[outbox.length - 1];
   expect(last.media).toBeUndefined();
-  expect(last.text).toMatch(/\nhttps:\/\/butler\.vvtao\.app\/Butler-Notify-en\.shortcut$/);
+  expect(last.text).toMatch(/offline, so here's the general one[\s\S]*\nhttps:\/\/butler\.vvtao\.app\/Butler-Notify-en\.shortcut$/);
+  // With Linq accepting files, the general Shortcut is attached.
+  env.SIGNER_KEY = SIGNER;
+  await say("resend shortcut");
+  expect(outbox[outbox.length - 1].media).toBe("https://butler.vvtao.app/Butler-Notify-en.shortcut");
 });
 
 it("broadcasts an arrival texted by the Shortcut and collects the family's replies for 30 minutes", async () => {
   const { say, outbox, env } = setup();
   const third = "+12025550103";
   await say("START");
+  await say("START", guest);
+  await say("START", third);
   const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
   expect(await say("join " + code, guest)).toMatch(/Joined/);
   expect(await say("join " + code, third)).toMatch(/Joined/);
   await say("STOP", third);
   await say("arrive key Mom");
+  await say("取消");
   await say("到店设置 爸爸", guest);
   await say("out of eggs", guest);
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:20:00Z"));
@@ -634,20 +727,19 @@ it("broadcasts an arrival texted by the Shortcut and collects the family's repli
   expect(broadcast[0].text).toMatch(/^Mom is at Costco\. Reply with anything/);
   expect(broadcast[0].text).toMatch(/eggs/);
   // One broadcast per household per quarter hour.
-  expect(await replyTo("📍 到店了")).toBe("15 分钟内已经通知过家人了。");
+  expect(await replyTo("📍 Arrived at Costco")).toBe("You told the family about this store in the last 15 minutes.");
   // A family reply goes on the list and the shopper gets the update.
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:23:00Z"));
   const mark = outbox.length;
   await say("need bread", guest);
   const update = outbox.slice(mark).find((m) => m.chat === "trialchat-" + sender);
-  // The shopper last wrote in Chinese, so the update is in Chinese.
-  expect(update?.text).toMatch(/^爸爸刚加了东西。/);
-  expect(update?.text).toMatch(/面包（爸爸加的）/);
-  expect(update?.text).not.toMatch(/鸡蛋（/);
+  expect(update?.text).toMatch(/^爸爸 just added to the list\./);
+  expect(update?.text).toMatch(/bread \(from 爸爸\)/);
+  expect(update?.text).not.toMatch(/eggs \(from/);
   // A bare item name in reply to the broadcast also goes on the list.
   const bare = outbox.length;
   await say("bananas", guest);
-  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/香蕉（爸爸加的）/);
+  expect(outbox.slice(bare).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/banana[s]? \(from 爸爸\)/);
   // The shopper's own texts do not echo back to them.
   const own = outbox.length;
   await say("need milk");
@@ -658,12 +750,15 @@ it("broadcasts an arrival texted by the Shortcut and collects the family's repli
   await say("need apples", guest);
   expect(outbox.slice(late).filter((m) => m.chat === "trialchat-" + sender)).toHaveLength(0);
   // Broadcasts count against the daily cap; with no store name a default is used.
-  env.PREVIEW_LLM_DAILY = "0";
+  // Broadcasts have their own daily cap, apart from model calls.
+  env.ARRIVE_DAILY = "0";
   expect(await replyTo("📍 到店了", guest)).toBe("现在发不出去，请稍后再试。");
-  env.PREVIEW_LLM_DAILY = "300";
+  env.ARRIVE_DAILY = "200";
+  env.PREVIEW_LLM_DAILY = "0";
   const plain = outbox.length;
   expect(await replyTo("📍 到 Trader Joe's 了", guest)).toBe("已通知 1 位家人。");
   expect(outbox.slice(plain).find((m) => m.chat === "trialchat-" + sender)?.text).toMatch(/^爸爸 is at Trader Joe's\./);
+  env.PREVIEW_LLM_DAILY = "300";
 });
 
 it("reads the Shortcut's arrival texts", () => {
@@ -672,6 +767,8 @@ it("reads the Shortcut's arrival texts", () => {
   expect(arriveCommand("📍 到 Costco 了")).toEqual({ kind: "arrived", store: "Costco" });
   expect(arriveCommand("📍 Arrived at Whole Foods.")).toEqual({ kind: "arrived", store: "Whole Foods" });
   expect(arriveCommand("📍 Safeway")).toEqual({ kind: "arrived", store: "Safeway" });
+  expect(arriveCommand("📍 V 到 Costco（Mountain View店）了")).toEqual({ kind: "arrived", store: "Costco（Mountain View店）", name: "V" });
+  expect(arriveCommand("📍 V arrived at Costco (Mountain View)")).toEqual({ kind: "arrived", store: "Costco (Mountain View)", name: "V" });
   expect(arriveCommand("我到 Trader Joe’s 了")).toBeUndefined();
   expect(arriveCommand("到店设置 妈妈")).toEqual({ kind: "setup", name: "妈妈" });
   expect(arriveCommand("重发快捷指令")).toEqual({ kind: "setup", force: true });
@@ -715,7 +812,153 @@ it("keeps old signed keys working until the member moves to the Shortcut", async
   expect(await res.json()).toEqual({ ok: true, notified: 0, waiting: 0 });
   expect(outbox.length).toBe(before);
   // Getting the Shortcut cancels the old key, so a key seen in a screenshot dies.
-  await say("arrival setup");
+  await say("arrival setup V");
+  await say("1");
+  await say("94043");
+  await say("1");
   vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-15T12:20:00Z"));
   expect((await arrive()).status).toBe(401);
+});
+
+it("rotates private Shortcut tokens, rejects location fields and reaches family who have texted, not only after START", async () => {
+  const { say, request, outbox } = setup();
+  await say("START");
+  const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
+  await say("join " + code, guest);
+  const old = await say("arrival token Mom");
+  const key = await say("arrival token Mom");
+  expect(key).toMatch(/^a1\./);
+  const post = (token: string, extra = {}) =>
+    request("/api/arrive", JSON.stringify({ store: "Costco", ...extra }),
+      { "content-type": "application/json", authorization: "Bearer " + token });
+  expect((await post(old)).status).toBe(401);
+  expect((await post(key, { lat: 42 })).status).toBe(400);
+  expect((await post(key, { store: "37.7,-122.4" })).status).toBe(400);
+  // The guest joined by text, so Linq can reach them; START is not needed.
+  expect(await (await post(key)).json()).toMatchObject({ notified: 1, waiting: 0 });
+  expect(outbox.at(-1)?.text).toMatch(/Mom is at Costco/);
+  expect((await post(key)).status).toBe(429);
+  await say("revoke arrive key");
+  expect((await post(key)).status).toBe(401);
+});
+
+it("texts the general Shortcut when the signer never finishes, and deletes expired files", async () => {
+  const { say, outbox, env } = setup();
+  const ns: any = fakeGuardNamespace((ctx) => new EventGuard(ctx, env as any));
+  env.PREVIEW_GUARD = ns;
+  env.SIGNER_KEY = SIGNER;
+  await say("START");
+  await signerCall(env, "/signer/jobs");
+  expect(await say("到店设置 V Costco 94043")).toMatch(/^回编号确认是哪一家/);
+  expect(await say("1")).toMatch(/一般半分钟，最多几分钟；没收到就回「重发快捷指令」。文件要经 Apple 的签名服务校验/);
+  expect(ns.store.get("__alarm")).toBe(Date.now() + 6 * 60 * 1000);
+  // The Mac takes the job and goes quiet.
+  expect((await (await signerCall(env, "/signer/jobs")).json()).jobs).toHaveLength(1);
+  vi.mocked(Date.now).mockReturnValue(Date.now() + 6 * 60 * 1000 + 1);
+  const n = outbox.length;
+  await ns.instance.alarm();
+  expect(outbox.slice(n)).toHaveLength(1);
+  expect(outbox.slice(n)[0]).toMatchObject({
+    chat: "trialchat-" + sender,
+    media: "https://butler.vvtao.app/Butler-Notify-zh.shortcut",
+  });
+  expect(outbox.slice(n)[0].text).toMatch(/先发通用版/);
+  // Signed files are deleted, not just unlinked, once they expire.
+  await signerCall(env, "/signer/jobs");
+  await say("重发快捷指令");
+  const { jobs } = await (await signerCall(env, "/signer/jobs")).json();
+  const signed = new Uint8Array(300);
+  signed.set([65, 69, 65, 49]);
+  await signerCall(env, "/signer/jobs/" + jobs[0].id, "POST", signed);
+  const file = [...ns.store.keys()].find((k: string) => k.startsWith("file:"));
+  expect(file).toBeTruthy();
+  vi.mocked(Date.now).mockReturnValue(Date.now() + 25 * 60 * 60 * 1000);
+  await ns.instance.alarm();
+  await signerCall(env, "/signer/jobs");
+  await say("重发快捷指令");
+  const again = (await (await signerCall(env, "/signer/jobs")).json()).jobs[0];
+  await signerCall(env, "/signer/jobs/" + again.id, "POST", signed);
+  expect(ns.store.has(file)).toBe(false);
+});
+
+it("sets up in one text, searches an address when no store is found, and says when a grocery text ends setup", async () => {
+  const { say, outbox } = setup();
+  await say("START");
+  expect(await say("我是 V")).not.toMatch(/邮编/);
+  // One text with name, store and zip code goes straight to the choices.
+  const options = await say("到店设置 V Costco 94043");
+  expect(options).toMatch(/^回编号确认是哪一家：\n1\) Costco · 1000 North Rengstorff/);
+  expect(options).toMatch(/地址来自 OpenStreetMap/);
+  await say("取消");
+  // The name step also takes everything at once.
+  vi.mocked(Date.now).mockReturnValue(Date.now() + 5000);
+  await say("arrival setup");
+  expect(await say("I'm Robin, Trader Joe's 94043")).toMatch(/^Which one\? Reply with its number:\n1\) Trader Joe's/);
+  await say("quit setup");
+  // A brand number and zip code without a name keep the name already saved.
+  vi.mocked(Date.now).mockReturnValue(Date.now() + 5000);
+  expect(await say("arrival setup 3 94043")).toMatch(/^Which one\? Reply with its number:\n1\) Safeway/);
+  await say("quit setup");
+  // No store near the zip code: send an address instead.
+  vi.mocked(Date.now).mockReturnValue(Date.now() + 5000);
+  expect(await say("arrival setup Whole Foods 00000")).toMatch(/^I couldn't find a Whole Foods near 00000\. Send the store's address/);
+  vi.mocked(Date.now).mockReturnValue(Date.now() + 5000);
+  const searched = await say("Whole Foods Mountain View");
+  expect(searched).toMatch(/^Which one\? Reply with its number:\n1\) Whole Foods · 150 Lawrence Station Road/);
+  expect(searched).toMatch(/Addresses from OpenStreetMap/);
+  // A grocery text ends the setup, and the reply says so.
+  expect(await say("out of eggs")).toMatch(/^\(Arrival setup stopped\.\)\n/);
+  expect(outbox.at(-1)?.media).toBeUndefined();
+});
+
+it("lets two family members shop at once and ignores small talk in the reply window", async () => {
+  const { say, outbox } = setup();
+  const third = "+12025550103";
+  await say("START");
+  const code = (await say("invite")).match(/[A-Z2-9]{6}/)?.[0];
+  await say("join " + code, guest);
+  await say("join " + code, third);
+  const told = (who: string, n: number) => outbox.slice(n).filter((m) => m.chat === "trialchat-" + who).map((m) => m.text);
+  let n = outbox.length;
+  await say("📍 Mom arrived at Costco");
+  await say("📍 Dad arrived at Safeway", guest);
+  expect(told(third, n)).toEqual([expect.stringMatching(/^Mom is at Costco/), expect.stringMatching(/^Dad is at Safeway/)]);
+  // The same person at the same store is told once per quarter hour.
+  n = outbox.length;
+  await say("📍 Mom arrived at Costco");
+  expect(told(third, n)).toHaveLength(0);
+  // "thanks" or "👍" is not a request; "milk" reaches both shoppers.
+  for (const chat of ["thanks", "👍", "好的"]) {
+    n = outbox.length;
+    await say(chat, third);
+    expect(told(sender, n).concat(told(guest, n))).toHaveLength(0);
+  }
+  n = outbox.length;
+  await say("milk", third);
+  expect(told(sender, n)).toEqual([expect.stringMatching(/milk \(from /)]);
+  expect(told(guest, n)).toEqual([expect.stringMatching(/milk \(from /)]);
+});
+
+it("offers Shortcuts only over iMessage; SMS, RCS or an unknown channel get plain text", async () => {
+  for (const service of ["iMessage", "SMS", "RCS", undefined]) {
+    const { say, outbox, setService } = setup();
+    setService(service);
+    const welcome = await say("START");
+    const setupReply = await say("到店设置 V Costco 94043");
+    const token = await say("arrival token Mom");
+    if (service === "iMessage") {
+      expect(welcome).toMatch(/On iPhone\? Text “arrival setup”/);
+      expect(setupReply).toMatch(/^回编号确认是哪一家/);
+      expect(token).toMatch(/^a1\./);
+    } else {
+      expect(welcome).not.toMatch(/arrival setup|到店设置|Shortcut|快捷指令/);
+      expect(setupReply).toMatch(/^到店通知要用 iPhone 的 iMessage/);
+      expect(token).toMatch(/plain SMS, so no file is sent/);
+      expect(outbox.some((m) => m.media)).toBe(false);
+      // A manual "📍" text still works without any Shortcut.
+      expect(await say("📍 到 Costco 了")).toMatch(/^已通知|^没有家人能收到/);
+    }
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
 });

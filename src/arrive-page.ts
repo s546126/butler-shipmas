@@ -58,7 +58,7 @@ const text = {
     test: "测试到店",
     testNote: "测试不会发短信，只显示会通知谁。",
     rules:
-      "沙盒号码只能给先发过消息的人发短信：家人要先给 Butler 发一次 START 或任意消息。同一家庭 15 分钟只通知一次，回 STOP 可退订。这个链接就是你的凭证，别转发给别人；发「撤销到店口令」立即作废。",
+      "沙盒号码只能给先发过消息的人发短信：家人要先给 Butler 发一次 START（Linq 2008）。同一家庭 15 分钟只通知一次，回 STOP 可退订。这个链接就是你的凭证，别转发给别人；发「撤销到店口令」立即作废。",
     failed: "没有成功，请稍后再试。",
   },
   en: {
@@ -86,7 +86,7 @@ const text = {
     test: "Test arrival",
     testNote: "The test texts no one; it shows who would be told.",
     rules:
-      "The sandbox number can only text people who have messaged it first: each family member must text Butler START or anything once. One alert per household per 15 minutes; reply STOP to opt out. This link is your credential, so don't share it. Text “revoke arrive key” to cancel it at once.",
+      "The sandbox number can only text people who have messaged it first: each family member must text Butler START once (Linq 2008). One alert per household per 15 minutes; reply STOP to opt out. This link is your credential, so don't share it. Text “revoke arrive key” to cancel it at once.",
     failed: "That didn't work. Try again later.",
   },
 };

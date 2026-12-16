@@ -4,20 +4,26 @@ export const TEST_PREVIEW_KEY = "test-only-preview-key-".padEnd(48, "x");
 
 // A Durable Object namespace whose one object runs the real PreviewGuard
 // class over an in-memory store.
-export function fakeGuardNamespace() {
+export function fakeGuardNamespace(make: (ctx: any) => PreviewGuard = (ctx) => new PreviewGuard(ctx, {})) {
   const store = new Map<string, unknown>();
-  const guard = new PreviewGuard(
+  const guard = make(
     {
       storage: {
         get: async (k: string) => structuredClone(store.get(k)),
         put: async (k: string, v: unknown) => {
           store.set(k, structuredClone(v));
         },
+        delete: async (k: string) => store.delete(k),
+        getAlarm: async () => (store.get("__alarm") as number | undefined) ?? null,
+        setAlarm: async (t: number) => {
+          store.set("__alarm", t);
+        },
       },
     } as any,
-    {},
   );
   return {
+    instance: guard,
+    store,
     idFromName: () => "preview",
     get: () => ({
       fetch: (url: string, init: RequestInit) => guard.fetch(new Request(url, init)),
